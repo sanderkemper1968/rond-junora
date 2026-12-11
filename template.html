@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rond Junora</title>
+  <meta name="robots" content="noindex" />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+__STYLE__
+    :root { --purple: #7c3aed; --purple-dark: #5b21b6; }
+    .marker-musea { background: var(--purple); width: 28px; height: 28px; }
+    @media (max-width: 800px) { footer { max-height: 58px; overflow-y: auto; padding: 6px 14px; font-size: 11px; } }
+    .marker-start {
+      position: relative; width: 48px; height: 48px; border-radius: 50%;
+      background: #14532d; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.45), 0 0 0 4px rgba(20,83,45,.25);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .marker-start svg { margin-top: -2px; }
+    .marker-start span {
+      position: absolute; top: 50px; left: 50%; transform: translateX(-50%);
+      background: #14532d; color: #fff; font-weight: 700; font-size: 12px; letter-spacing: .2px;
+      padding: 1px 8px; border-radius: 9px; border: 2px solid #fff; white-space: nowrap;
+      box-shadow: 0 1px 4px rgba(0,0,0,.35);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1 id="titel"></h1>
+      <p id="subtitel"></p>
+      <div class="tabs" id="tabs"></div>
+    </header>
+    <div class="main">
+      <div class="sidebar" id="sidebar"></div>
+      <div id="map"></div>
+    </div>
+    <footer id="footer"></footer>
+  </div>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script>
+    const START = { lat: 45.7448, lng: 1.7018, naam: "Junora" };
+    const PEILDATUM = "__PEILDATUM__";
+
+    // ---- Alle plekken per categorie (gegenereerd door gen.py; rijtijd via OSRM vanaf Junora) ----
+    const DATA = __DATA__;
+
+    const OSRM_TXT = "Rijafstanden en -tijden zijn indicatief (OSRM, zonder actueel verkeer) en gerekend vanaf de camping (Bussy-Varache, Eymoutiers).";
+    const WEGING_TXT = "De paarse <b>weging</b> (1–10, sorteerbaar) is onze aanrader-inschatting: hoe bijzonder en de rit waard, vooral voor een gezin op Junora; dichterbij weegt licht mee.";
+
+    // Volgorde = volgorde van de tabbladen
+    const CATS = {
+      todo: {
+        tab: "🗺️ Uitstapjes", label: "🗺️ Uitstapje", mc: "marker-todo", color: "var(--orange)", dark: "var(--orange-dark)",
+        titel: "🗺️ Uitstapjes rond Junora", sub: n => `De ${n} mooiste uitstapjes vanaf Junora · gesorteerd op rijtijd`,
+        revLabel: "Reviews", scoreSuffix: "/5", weging: true,
+        footer: () => `${OSRM_TXT} De ★-beoordeling (van 5) komt van Google Maps / TripAdvisor (leeg waar geen betrouwbare score); de "Reviews"-link opent de plek op Google Maps. ${WEGING_TXT} De Dordogne-toppers zijn echte dagtrips. Check openingstijden en tickets vooraf. Peildatum ${PEILDATUM}.`
+      },
+      musea: {
+        tab: "🏛️ Musea", label: "🏛️ Museum", mc: "marker-musea", color: "var(--purple)", dark: "var(--purple-dark)",
+        titel: "🏛️ Musea rond Junora", sub: n => `${n} musea vanaf Junora · gesorteerd op rijtijd`,
+        revLabel: "Reviews", scoreSuffix: "/5", weging: true,
+        footer: () => `${OSRM_TXT} De ★-beoordeling (van 5) komt van Google Maps / TripAdvisor (leeg waar geen betrouwbare score). ${WEGING_TXT} Veel Franse musea zijn op <b>maandag of dinsdag dicht</b> en hebben in juli–augustus ruimere zomertijden — check de website vooraf. Rijksmusea zijn vaak gratis op de eerste zondag van de maand en voor jongeren onder 26 (EU). Peildatum ${PEILDATUM}.`
+      },
+      actief: {
+        tab: "🥾 Actief", label: "🥾 Actief", mc: "marker-actief", color: "var(--teal)", dark: "var(--teal-dark)",
+        titel: "🥾 Actief & avontuur rond Junora", sub: n => `${n} actieve dingen om te doen vanaf Junora · gesorteerd op rijtijd`,
+        revLabel: "Reviews", scoreSuffix: "", weging: true, hideScore: true,
+        footer: () => `${OSRM_TXT} ${WEGING_TXT} Voor sommige activiteiten (klimmen, via ferrata, wildwater, paragliding) is ervaring, uitrusting of een gids nodig — boek bij een erkende aanbieder en check condities, leeftijdsgrenzen en openingstijden. Terra Aventura-parcours speel je gratis met de app. Peildatum ${PEILDATUM}.`
+      },
+      resto: {
+        tab: "🍴 Restaurants", label: "🍴 Resto", mc: "marker-resto", color: "var(--red)", dark: "var(--red-dark)",
+        titel: "🍴 Restaurants rond Junora", sub: n => `${n} aanbevolen restaurants vanaf Junora · gesorteerd op rijtijd`,
+        revLabel: "Reviews", scoreSuffix: "/5", weging: true,
+        footer: () => `${OSRM_TXT} De ★-beoordeling (van 5) komt van Google Maps / TripAdvisor; de "Reviews"-link opent de plek op Google Maps. ${WEGING_TXT} Reserveren wordt sterk aangeraden (zeker in juli–augustus en bij de Michelin-adressen); <b>check altijd de actuele openingstijden</b> — veel restaurants op het platteland zijn op maandag/dinsdag of 's avonds dicht. Peildatum ${PEILDATUM}.`
+      },
+      wijn: {
+        tab: "🍷 Wijn & streek", label: "🍷 Streek", mc: "marker-wijn", color: "var(--wine)", dark: "var(--wine-dark)",
+        titel: "🍷 Wijn & streekproducten rond Junora", sub: n => `${n} wijnhuizen, brouwerijen & boerderijwinkels vanaf Junora · gesorteerd op rijtijd`,
+        revLabel: "Reviews", scoreSuffix: "", weging: true, hideScore: true,
+        footer: () => `${OSRM_TXT} ${WEGING_TXT} De Limousin is geen groot wijngebied: de wijnhuizen liggen in de zuidelijke Corrèze (Vin paillé, Coteaux de la Vézère). Daarnaast: Limousin-appels (AOP), cider, ambachtelijk bier, kaas, honing, kastanjes en Limousin-rundvlees. Bezoek en proeverij vaak <b>op afspraak</b> of op vaste verkoopdagen. Peildatum ${PEILDATUM}.`
+      },
+      markt: {
+        tab: "🗓️ Markten", label: "🗓️ Markt", mc: "marker-markt", color: "var(--magenta)", dark: "var(--magenta-dark)",
+        titel: "🗓️ Markten & evenementen rond Junora", sub: n => `${n} markten & evenementen vanaf Junora · gesorteerd op rijtijd`,
+        revLabel: "Reviews", scoreSuffix: "", weging: true, hideScore: true,
+        footer: () => `${OSRM_TXT} ${WEGING_TXT} <b>Markt- en festivaldata wisselen</b> — controleer dag en datum vooraf bij het office de tourisme (weekmarkten kunnen verschuiven bij feestdagen zoals 14 juli en 15 augustus). Peildatum ${PEILDATUM}.`
+      },
+      strand: {
+        tab: "🏖️ Stranden", label: "🏖️ Strand", mc: "marker-strand", color: "var(--cyan)", dark: "var(--cyan-dark)",
+        titel: "🏖️ Stranden & zwemplekken rond Junora", sub: n => `${n} stranden & zwemplekken vanaf Junora · gesorteerd op rijtijd`,
+        revLabel: "Reviews", scoreSuffix: "/5", weging: true,
+        footer: () => `${OSRM_TXT} ${WEGING_TXT} Bewaakt zwemmen (baignade surveillée) is er meestal alleen in juli–augustus en op vaste uren; waterkwaliteit wordt 's zomers gecontroleerd en kan een plek tijdelijk sluiten — let op de borden. Peildatum ${PEILDATUM}.`
+      },
+      golf: {
+        tab: "⛳ Golf", label: "⛳ Golf", mc: "marker-golf", color: "var(--green)", dark: "var(--green-dark)",
+        titel: "⛳ Golfbanen rond Junora", sub: n => `De ${n} dichtstbijzijnde golfbanen vanaf Junora · gesorteerd op rijtijd`,
+        revLabel: "Leading Courses", scoreSuffix: "", ytKeyword: "golf",
+        footer: () => `${OSRM_TXT} Scores afkomstig van <a href="https://www.leadingcourses.com" target="_blank" rel="noopener">leadingcourses.com</a> (golfersscore 1–10); "–" waar (nog) geen score is. Greenfee en starttijden vooraf checken; in juli–augustus is reserveren aan te raden. Peildatum ${PEILDATUM}.`
+      }
+    };
+
+    // Alles-tab
+    const allesData = [];
+    Object.keys(CATS).forEach(cat => {
+      const m = CATS[cat];
+      (DATA[cat] || []).forEach(b => allesData.push(Object.assign({}, b, { _cat: cat, _mc: m.mc, _catColor: m.color, _catLabel: m.label })));
+    });
+
+    const MODES = { alles: {
+      tab: "🗺️ Alles", titel: "🗺️ Alles op één kaart", sub: () => "Alle plekken rond Junora bij elkaar · like ♥, vink af ✓ en geef je eigen cijfer ★",
+      color: "var(--slate)", dark: "var(--slate-dark)", mc: "marker-todo", revLabel: "Reviews", scoreSuffix: "",
+      weging: true, hideScore: true, isAlles: true, data: allesData,
+      footer: () => `<b>Alles op één kaart</b> — alle plekken uit de ${Object.keys(CATS).length} categorieën samen, met een gekleurde stip per soort. ` +
+        `Tik bij een plek op <b>♥</b> om te liken, op <b>✓ gedaan</b> om af te vinken en op de <b>sterren</b> voor je eigen cijfer; met de knoppen <i>Toon</i> filter je op likes, nog-te-doen of gedaan. Je keuzes worden in je browser bewaard (en blijven per persoon/apparaat). ` +
+        `Rijafstanden zijn indicatief (OSRM). Peildatum ${PEILDATUM}.`
+    } };
+    Object.keys(CATS).forEach(cat => {
+      MODES[cat] = Object.assign({ data: DATA[cat] || [] }, CATS[cat]);
+      // Geen enkele review-score in dit tabblad? Dan geen grijze "geen score"-labels tonen.
+      if (!MODES[cat].data.some(b => b.score && b.score !== "–")) MODES[cat].hideScore = true;
+    });
+
+    // Tabbladen
+    const tabsEl = document.getElementById("tabs");
+    Object.keys(MODES).forEach(mode => {
+      const btn = document.createElement("button");
+      btn.className = "tab"; btn.id = "tab-" + mode;
+      btn.innerHTML = `${MODES[mode].tab} <span class="count">${MODES[mode].data.length}</span>`;
+      btn.onclick = () => switchMode(mode);
+      tabsEl.appendChild(btn);
+    });
+
+    let todoSort = "min"; // "min" = rijtijd, "weging" = onze aanrader-weging
+
+    function wegingBadge(b) {
+      if (b.w == null) return "";
+      const t = b.w >= 8 ? "hi" : (b.w >= 6 ? "mid" : "lo");
+      return `<span class="weging ${t}" title="Onze weging 1–10: hoe bijzonder / de rit waard">weging ${b.w}/10</span>`;
+    }
+
+    let currentMode = null;
+
+    function gmapsLink(b) {
+      return `https://www.google.com/maps/dir/?api=1&origin=${START.lat},${START.lng}&destination=${b.lat},${b.lng}&travelmode=driving`;
+    }
+    function appleLink(b) {
+      return `https://maps.apple.com/?saddr=${START.lat},${START.lng}&daddr=${b.lat},${b.lng}&dirflg=d`;
+    }
+    function drive(b) { return `${b.km.toLocaleString("nl-NL")} km · ${b.min} min`; }
+    function reviewsUrl(b) {
+      return b.rev || ("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(b.n + " " + b.plaats));
+    }
+    function ytUrl(b, keyword) {
+      // Haakjes weg, en-dashes → spatie, spaties normaliseren (behoudt kernwoorden aan beide kanten).
+      const clean = s => s.replace(/\s*\([^)]*\)/g, "").replace(/[–·]/g, " ").replace(/\s+/g, " ").trim();
+      const naam = clean(b.n), pl = clean(b.plaats);
+      let q = naam.toLowerCase().includes(pl.toLowerCase()) ? naam : (naam + " " + pl);
+      if (keyword) q += " " + keyword;
+      return "https://www.youtube.com/results?search_query=" + encodeURIComponent(q);
+    }
+    function linksInner(b, cfg) {
+      const c = b._cat ? CATS[b._cat] : cfg;
+      return (b.web ? `<a href="${b.web}" target="_blank" rel="noopener">Website</a>` : "") +
+        `<a href="${reviewsUrl(b)}" target="_blank" rel="noopener">${c.revLabel}</a>` +
+        `<a class="yt" href="${ytUrl(b, c.ytKeyword)}" target="_blank" rel="noopener">▶ Video's</a>` +
+        `<a href="${gmapsLink(b)}" target="_blank" rel="noopener">Google Maps</a>` +
+        `<a href="${appleLink(b)}" target="_blank" rel="noopener">Apple Kaarten</a>`;
+    }
+    function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+    // Kaart
+    const map = L.map("map", { scrollWheelZoom: true });
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers'
+    }).addTo(map);
+
+    const TENT_SVG = '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3z" fill="#fff"/><path d="M12 9.5 8.2 20h7.6L12 9.5z" fill="#14532d"/><path d="M1.5 20.6h21" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M12 3 10.6.9M12 3l1.4-2.1" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>';
+    const startIcon = L.divIcon({ className: "", html: '<div class="marker-start">' + TENT_SVG + '<span>Junora</span></div>', iconSize: [48,48], iconAnchor: [24,24], popupAnchor: [0,-22] });
+    L.marker([START.lat, START.lng], { icon: startIcon, zIndexOffset: 1000 }).addTo(map)
+      .bindPopup('<div class="popup-name">Camping & Glamping Junora</div><div class="popup-meta">Bussy-Varache, Eymoutiers · startpunt</div>' +
+        '<div class="popup-links"><a href="https://junora.fr" target="_blank" rel="noopener">Website</a></div>');
+
+    const layer = L.layerGroup().addTo(map);
+    const sidebar = document.getElementById("sidebar");
+
+    // ---- Gebruikersstatus (like ♥ / gedaan ✓ / eigen cijfer ★) in localStorage ----
+    const USER = (() => { try { return JSON.parse(localStorage.getItem("rondjunora_user") || "{}"); } catch (e) { return {}; } })();
+    function saveUser() { try { localStorage.setItem("rondjunora_user", JSON.stringify(USER)); } catch (e) {} }
+    function ukey(b, mode) { return (b._cat || mode) + "|" + b.n; }
+    function ustate(k) { return USER[k] || { like: false, done: false, rating: 0 }; }
+    let userFilter = "alle"; // alle | like | todo | done
+    function setFilter(f) { if (f !== userFilter) { userFilter = f; render(currentMode); } }
+
+    function uactsHtml(k) {
+      const s = ustate(k);
+      let stars = "";
+      for (let i = 1; i <= 5; i++) stars += `<span class="ustar${i <= s.rating ? " on" : ""}" data-r="${i}">★</span>`;
+      return `<div class="uacts" data-key="${k.replace(/"/g, "&quot;")}">` +
+        `<button class="uact like${s.like ? " on" : ""}" title="Vind ik leuk">${s.like ? "♥" : "♡"}</button>` +
+        `<button class="uact done${s.done ? " on" : ""}" title="Gedaan / afvinken">✓ gedaan</button>` +
+        `<span class="ustars" title="Mijn cijfer">${stars}</span>` +
+      `</div>`;
+    }
+
+    // Klik op like/gedaan/ster (gedelegeerd, één keer ingesteld)
+    sidebar.addEventListener("click", (e) => {
+      const like = e.target.closest(".uact.like");
+      const done = e.target.closest(".uact.done");
+      const star = e.target.closest(".ustar");
+      if (!like && !done && !star) return;
+      e.stopPropagation();
+      const uacts = e.target.closest(".uacts");
+      const k = uacts.dataset.key;
+      const s = ustate(k);
+      if (like) s.like = !s.like;
+      else if (done) s.done = !s.done;
+      else if (star) { const r = +star.dataset.r; s.rating = (s.rating === r ? 0 : r); }
+      USER[k] = s; saveUser();
+      const l = uacts.querySelector(".like"); l.classList.toggle("on", s.like); l.textContent = s.like ? "♥" : "♡";
+      uacts.querySelector(".done").classList.toggle("on", s.done);
+      uacts.querySelectorAll(".ustar").forEach(st => st.classList.toggle("on", (+st.dataset.r) <= s.rating));
+      uacts.closest(".item").classList.toggle("done", s.done);
+      if (userFilter !== "alle") render(currentMode); // item kan uit de filter vallen
+    });
+
+    function render(mode) {
+      const cfg = MODES[mode];
+      currentMode = mode;
+
+      // Header + accentkleur
+      document.documentElement.style.setProperty("--accent", cfg.color);
+      document.documentElement.style.setProperty("--accent-dark", cfg.dark);
+      document.getElementById("titel").textContent = cfg.titel;
+      const sortByWeging = cfg.weging && todoSort === "weging";
+      const sub = cfg.sub(cfg.data.length);
+      document.getElementById("subtitel").textContent =
+        sortByWeging ? sub.replace("gesorteerd op rijtijd", "gesorteerd op onze weging (aanrader)") : sub;
+      Object.keys(MODES).forEach(m => document.getElementById("tab-" + m).classList.toggle("active", mode === m));
+
+      layer.clearLayers();
+      sidebar.innerHTML = "";
+      sidebar.scrollTop = 0;
+      const bounds = L.latLngBounds([[START.lat, START.lng]]);
+
+      const tb = document.createElement("div");
+      tb.className = "sortbar";
+      tb.innerHTML =
+        `<span class="tbgroup">Toon: ` +
+          `<button class="${userFilter==='alle'?'on':''}" onclick="setFilter('alle')">alle</button>` +
+          `<button class="${userFilter==='like'?'on':''}" onclick="setFilter('like')">♥ likes</button>` +
+          `<button class="${userFilter==='todo'?'on':''}" onclick="setFilter('todo')">te doen</button>` +
+          `<button class="${userFilter==='done'?'on':''}" onclick="setFilter('done')">✓ gedaan</button>` +
+        `</span>` +
+        (cfg.weging ? `<span class="tbgroup">Sorteer: ` +
+          `<button class="${todoSort==='min'?'on':''}" onclick="setSort('min')">rijtijd</button>` +
+          `<button class="${todoSort==='weging'?'on':''}" onclick="setSort('weging')">weging</button>` +
+        `</span>` : "");
+      sidebar.appendChild(tb);
+
+      let base = cfg.data;
+      if (userFilter === "like") base = base.filter(b => ustate(ukey(b, mode)).like);
+      else if (userFilter === "done") base = base.filter(b => ustate(ukey(b, mode)).done);
+      else if (userFilter === "todo") base = base.filter(b => !ustate(ukey(b, mode)).done);
+      const data = base.slice().sort(sortByWeging ? (a, b) => (b.w || 0) - (a.w || 0) || a.min - b.min : (a, b) => a.min - b.min);
+
+      if (!data.length) {
+        const empty = document.createElement("div");
+        empty.className = "meta"; empty.style.margin = "16px 14px";
+        empty.textContent = userFilter === "like" ? "Nog geen likes — tik op ♥ bij een plek." : userFilter === "done" ? "Nog niets afgevinkt — tik op ✓ gedaan bij een plek." : "Geen resultaten.";
+        sidebar.appendChild(empty);
+        map.setView([START.lat, START.lng], 9);
+        setFooter(mode);
+        return;
+      }
+
+      // Pins die exact dezelfde plek delen in een waaier spreiden, zodat ze allemaal zichtbaar en aanklikbaar zijn.
+      const groups = {};
+      data.forEach(b => { const k = b.lat.toFixed(4) + "," + b.lng.toFixed(4); (groups[k] = groups[k] || []).push(b); });
+      const disp = new Map();
+      Object.values(groups).forEach(arr => {
+        if (arr.length === 1) { disp.set(arr[0], [arr[0].lat, arr[0].lng]); return; }
+        const R = 0.0009 + arr.length * 0.00013;
+        const lngK = 1 / Math.cos(arr[0].lat * Math.PI / 180);
+        arr.forEach((b, i) => {
+          const ang = (i / arr.length) * 2 * Math.PI - Math.PI / 2;
+          disp.set(b, [b.lat + R * Math.sin(ang), b.lng + R * Math.cos(ang) * lngK]);
+        });
+      });
+
+      data.forEach((b, i) => {
+        const num = i + 1;
+        const dpos = disp.get(b);
+        const c = b._cat ? CATS[b._cat] : cfg;
+        const scoreTxt = b.score === "–" ? "" : "★ " + b.score + c.scoreSuffix;
+        const descText = b.desc || "";
+        const catChip = b._catLabel ? `<span class="catchip" style="background:${b._catColor}">${b._catLabel}</span>` : "";
+        const key = ukey(b, mode);
+        const s = ustate(key);
+
+        const icon = L.divIcon({ className: "", html: `<div class="marker-num ${b._mc || cfg.mc}">${num}</div>`, iconSize: [28,28], iconAnchor: [14,14] });
+        const marker = L.marker(dpos, { icon }).addTo(layer);
+        marker.bindPopup(
+          `<div class="popup-name">${num}. ${esc(b.n)}</div>` +
+          `<div class="popup-meta">${esc(b.plaats)} · ${esc(b.info)}${b.score !== "–" ? " · " + scoreTxt : ""}${b.w != null ? " · weging " + b.w + "/10" : ""}</div>` +
+          (descText ? `<div class="popup-desc">${esc(descText)}</div>` : "") +
+          `<div class="popup-drive">${drive(b)}</div>` +
+          `<div class="popup-links">` + linksInner(b, cfg) + `</div>`,
+          { maxWidth: 330, minWidth: 250 }
+        );
+        bounds.extend(dpos);
+
+        const item = document.createElement("div");
+        item.className = "item" + (s.done ? " done" : "");
+        const scoreHtml = cfg.hideScore
+          ? ""
+          : (b.score === "–"
+            ? `<span class="score none">geen score</span>`
+            : `<span class="score">${scoreTxt}</span>`);
+        item.innerHTML =
+          `<div class="item-head">` +
+            `<div class="badge">${num}</div>` +
+            `<div class="item-title"><div class="item-name">${esc(b.n)}</div>${scoreHtml}${wegingBadge(b)}${catChip}</div>` +
+          `</div>` +
+          `<div class="meta">${esc(b.plaats)} · ${esc(b.info)}</div>` +
+          `<div class="drive">${drive(b)}</div>` +
+          `<div class="links">` + linksInner(b, cfg) + `</div>` +
+          uactsHtml(key);
+        item.addEventListener("click", (e) => {
+          if (e.target.closest("a, .uacts")) return;
+          document.querySelectorAll(".item.active").forEach(el => el.classList.remove("active"));
+          item.classList.add("active");
+          map.setView(dpos, 15, { animate: true });
+          marker.openPopup();
+        });
+        marker.on("popupopen", () => {
+          document.querySelectorAll(".item.active").forEach(el => el.classList.remove("active"));
+          item.classList.add("active");
+        });
+        sidebar.appendChild(item);
+      });
+
+      map.invalidateSize();
+      map.fitBounds(bounds, { padding: [40, 40] });
+      setFooter(mode);
+    }
+
+    function setFooter(mode) { document.getElementById("footer").innerHTML = MODES[mode].footer(); }
+    function switchMode(mode) { if (mode !== currentMode) render(mode); }
+    function setSort(s) { if (s !== todoSort) { todoSort = s; render(currentMode); } }
+
+    render("todo");
+
+    // Kaartgrootte opnieuw meten na laden en bij draaien/resizen (iPhone/adresbalk).
+    setTimeout(() => map.invalidateSize(), 250);
+    window.addEventListener("load", () => setTimeout(() => map.invalidateSize(), 200));
+    window.addEventListener("resize", () => map.invalidateSize());
+    window.addEventListener("orientationchange", () => setTimeout(() => map.invalidateSize(), 300));
+  </script>
+</body>
+</html>

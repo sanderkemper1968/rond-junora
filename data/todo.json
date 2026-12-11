@@ -1,0 +1,560 @@
+[
+ {
+  "n": "Eymoutiers – oud tanneursstadje",
+  "plaats": "Eymoutiers",
+  "info": "Historisch stadje",
+  "lat": 45.7389,
+  "lng": 1.7433,
+  "score": "–",
+  "w": 7,
+  "desc": "Het dichtstbijzijnde stadje (3 km), ooit een stad van leerlooiers aan de Vienne. Slenter langs de oude tanneurshuizen met open zolders en bekijk de collégiale met haar glas-in-loodramen. Ideaal voor een korte ochtend met boodschappen en een terrasje."
+ },
+ {
+  "n": "Saint-Léonard-de-Noblat",
+  "plaats": "Saint-Léonard-de-Noblat",
+  "info": "Middeleeuws stadje",
+  "lat": 45.8383,
+  "lng": 1.4914,
+  "score": "–",
+  "w": 8,
+  "desc": "Middeleeuws stadje op een heuvel boven de Vienne, pleisterplaats op de pelgrimsroute naar Compostela. De romaanse collégiale met klokkentoren staat op de UNESCO-lijst. Leuke straatjes met vakwerk en porseleinwinkels, op ongeveer 35 minuten rijden."
+ },
+ {
+  "n": "Limoges – historisch centrum",
+  "plaats": "Limoges",
+  "info": "Stad van het porselein",
+  "lat": 45.8289,
+  "lng": 1.2667,
+  "score": "–",
+  "w": 8,
+  "web": "https://www.destination-limoges.com",
+  "desc": "De hoofdstad van de Limousin: wandel van de gotische kathedraal Saint-Étienne en de Jardins de l'Évêché naar de oude slagerswijk (Quartier de la Boucherie). Vergeet het art-decostation Gare des Bénédictins niet. Fijn voor een regendag of een middag shoppen."
+ },
+ {
+  "n": "Uzerche – 'parel van de Limousin'",
+  "plaats": "Uzerche",
+  "info": "Historisch stadje",
+  "lat": 45.4247,
+  "lng": 1.5633,
+  "score": "–",
+  "w": 8,
+  "desc": "Stadje op een rotsuitloper in een lus van de Vézère, vol huizen met torentjes en leistenen daken. Het mooiste zicht heb je vanaf de overkant van de rivier. Combineer het goed met de Gorges de la Vézère of Ségur-le-Château."
+ },
+ {
+  "n": "Aubusson – wandtapijtstad",
+  "plaats": "Aubusson",
+  "info": "Historisch stadje",
+  "lat": 45.9568,
+  "lng": 2.1701,
+  "score": "–",
+  "w": 7,
+  "desc": "Stadje in het dal van de Creuse dat wereldberoemd is om zijn wandtapijten (UNESCO immaterieel erfgoed). Wandel langs de rivier, de oude bruggen en de ateliers van wevers. Rustig en sfeervol, ongeveer een uur rijden."
+ },
+ {
+  "n": "Treignac",
+  "plaats": "Treignac",
+  "info": "Petite Cité de Caractère",
+  "lat": 45.5369,
+  "lng": 1.7953,
+  "score": "–",
+  "w": 7,
+  "desc": "Pittoresk stadje boven de Vézère met een oude stenen brug, smalle steegjes en een overdekte graanhal. Goede uitvalsbasis voor de Rocher des Folles en het Saut de la Virole. Ongeveer 35 minuten rijden."
+ },
+ {
+  "n": "Collonges-la-Rouge",
+  "plaats": "Collonges-la-Rouge",
+  "info": "Plus Beaux Village",
+  "lat": 45.061,
+  "lng": 1.655,
+  "score": "–",
+  "w": 9,
+  "web": "https://www.collonges-la-rouge.fr",
+  "desc": "Het beroemde 'rode dorp': alle huizen, torentjes en de kerk zijn van rode zandsteen. Een van de Plus Beaux Villages de France en een echte fotoplek. Kom vroeg in de ochtend in juli/augustus, dan is het nog rustig. Combineer met Turenne (10 minuten verderop)."
+ },
+ {
+  "n": "Turenne",
+  "plaats": "Turenne",
+  "info": "Plus Beaux Village",
+  "lat": 45.0542,
+  "lng": 1.5825,
+  "score": "–",
+  "w": 9,
+  "web": "https://www.turenne.fr",
+  "desc": "Plus Beaux Village rond een rotsheuvel met de resten van een machtig kasteel. Klim naar de Tour de César voor een weids uitzicht over de Corrèze en de Dordogne. Kinderen vinden de klim naar boven een avontuur."
+ },
+ {
+  "n": "Ségur-le-Château",
+  "plaats": "Ségur-le-Château",
+  "info": "Plus Beaux Village",
+  "lat": 45.4294,
+  "lng": 1.305,
+  "score": "–",
+  "w": 8,
+  "desc": "Klein Plus Beaux Village in een bocht van de Auvézère, met een kasteelruïne op de heuvel en vakwerkhuizen langs het water. Heerlijk om rond te slenteren en bij de rivier te picknicken. Ongeveer een uur rijden."
+ },
+ {
+  "n": "Curemonte",
+  "plaats": "Curemonte",
+  "info": "Plus Beaux Village",
+  "lat": 44.9999,
+  "lng": 1.7409,
+  "score": "–",
+  "w": 7,
+  "desc": "Rustig Plus Beaux Village op een heuvelrug met maar liefst drie kastelen en een oude overdekte markthal. Veel minder druk dan Collonges, met prachtige uitzichten over het dal. Goed te combineren met Beaulieu-sur-Dordogne."
+ },
+ {
+  "n": "Mortemart",
+  "plaats": "Mortemart",
+  "info": "Plus Beaux Village",
+  "lat": 46.0417,
+  "lng": 0.9564,
+  "score": "–",
+  "w": 6,
+  "web": "https://mortemart.fr",
+  "desc": "Het enige Plus Beaux Village van de Haute-Vienne: een klein dorp met kasteelresten, kloosters en een houten markthal. Klein en snel gezien, dus combineer het met Oradour-sur-Glane (20 minuten)."
+ },
+ {
+  "n": "Village martyr d'Oradour-sur-Glane",
+  "plaats": "Oradour-sur-Glane",
+  "info": "Herdenkingsplek",
+  "lat": 45.9295,
+  "lng": 1.0388,
+  "score": "–",
+  "w": 9,
+  "desc": "Het ruïnedorp waar de SS op 10 juni 1944 bijna alle inwoners vermoordde, onaangeroerd bewaard als herinnering. Indrukwekkend en stil: uitgebrande huizen, auto's en de tramrails. Toegang via het Centre de la Mémoire; voor jonge kinderen zwaar, voor tieners zeer leerzaam."
+ },
+ {
+  "n": "Mont Gargan",
+  "plaats": "Saint-Gilles-les-Forêts",
+  "info": "Uitzichtpunt",
+  "lat": 45.6202,
+  "lng": 1.6478,
+  "score": "–",
+  "w": 8,
+  "desc": "Een van de bekendste uitzichtpunten van de Limousin (731 m), met de ruïne van een kapel op de top. Vanaf boven kijk je bij helder weer heel ver over de Millevaches. Korte klim vanaf de parkeerplaats, op maar ongeveer 20 minuten rijden."
+ },
+ {
+  "n": "Rochers de Clamouzat",
+  "plaats": "Faux-la-Montagne",
+  "info": "Granietrotsen",
+  "lat": 45.7196,
+  "lng": 1.9283,
+  "score": "–",
+  "w": 6,
+  "desc": "Een bijzondere plek op een heuveltop in het bos met grillige granietblokken en rotsen met uitgeslepen schaaltjes, omgeven door legendes. Leuk klauterwerk voor kinderen. Dichtbij, op weg naar het Lac de Vassivière."
+ },
+ {
+  "n": "Cascades de Gimel",
+  "plaats": "Gimel-les-Cascades",
+  "info": "Watervallen",
+  "lat": 45.2989,
+  "lng": 1.8488,
+  "score": "–",
+  "w": 9,
+  "desc": "Drie watervallen achter elkaar (in totaal zo'n 140 meter verval) in een groene kloof net onder het dorpje Gimel. Een pad met trappen voert langs de cascades; stevige schoenen aan. Een van de mooiste natuurplekken van de Corrèze."
+ },
+ {
+  "n": "Saut de la Virole",
+  "plaats": "Lestards",
+  "info": "Waterval",
+  "lat": 45.5756,
+  "lng": 1.8541,
+  "score": "–",
+  "w": 7,
+  "desc": "Mooie waterval in de Vézère, midden in het bos bij Treignac. Rustig wandelpad langs de rivier met grote rotsblokken. Ideaal voor een korte wandeling met picknick."
+ },
+ {
+  "n": "Rocher des Folles – Gorges de la Vézère",
+  "plaats": "Affieux",
+  "info": "Uitzichtpunt",
+  "lat": 45.5398,
+  "lng": 1.7869,
+  "score": "–",
+  "w": 7,
+  "desc": "Rotsen hoog boven de beboste kloof van de Vézère bij Treignac, met uitzicht over het dal. Rond het Rocher des Folles lopen mooie wandelpaden. Combineer met Treignac en het Saut de la Virole."
+ },
+ {
+  "n": "Puy de Pauliac",
+  "plaats": "Aubazine",
+  "info": "Uitzichtpunt",
+  "lat": 45.1827,
+  "lng": 1.6835,
+  "score": "–",
+  "w": 6,
+  "desc": "Heuveltop (ruim 500 m) boven Aubazine met een panorama over de Corrèze en bij helder weer de Cantal. Korte wandeling vanaf de weg. Goed te combineren met de abdij en het Canal des Moines van Aubazine."
+ },
+ {
+  "n": "Parc zoologique du Reynou",
+  "plaats": "Le Vigen",
+  "info": "Dierenpark",
+  "lat": 45.7594,
+  "lng": 1.3024,
+  "score": "–",
+  "w": 9,
+  "desc": "Groot dierenpark in een glooiend landschapspark ten zuiden van Limoges, met onder meer giraffen, tijgers, wolven en neushoorns. Ruim opgezet, met lange wandelroutes. Topper voor gezinnen; trek er minstens een halve dag voor uit."
+ },
+ {
+  "n": "Parc animalier Les Loups de Chabrières",
+  "plaats": "Sainte-Feyre",
+  "info": "Wolvenpark",
+  "lat": 46.1272,
+  "lng": 1.8913,
+  "score": "–",
+  "w": 8,
+  "web": "https://www.loups-chabrieres.com/au-quotidien/parc-animalier/",
+  "desc": "Wolvenpark in het bos bij Guéret, waar roedels wolven in ruime verblijven leven. Vanaf uitkijkpunten langs een schaduwrijk pad zie je ze rondlopen. Te combineren met het Labyrinthe Géant vlakbij."
+ },
+ {
+  "n": "Labyrinthe Géant des Monts de Guéret",
+  "plaats": "Guéret",
+  "info": "Doolhof",
+  "lat": 46.148,
+  "lng": 1.861,
+  "score": "–",
+  "w": 8,
+  "web": "https://www.labyrinthe-gueret.fr",
+  "desc": "Een van de grootste permanente plantendoolhoven ter wereld, vlak bij Guéret. Kinderen kunnen er uren in verdwalen. In juli en augustus dagelijks open; ligt vlak bij het wolvenpark van Chabrières."
+ },
+ {
+  "n": "Espace Hermeline",
+  "plaats": "Bussière-Galant",
+  "info": "Recreatiepark",
+  "lat": 45.6143,
+  "lng": 1.0313,
+  "score": "–",
+  "w": 7,
+  "web": "https://www.espace-hermeline.com",
+  "desc": "Recreatiepark aan een meer met klimbos, vélorail over een oude spoorlijn, een megatokkelbaan over het water, minigolf en een treintje. Veel activiteiten vanaf 3 jaar. Leuk voor een volle dag met actieve kinderen."
+ },
+ {
+  "n": "Île de Vassivière – kunsteiland",
+  "plaats": "Beaumont-du-Lac",
+  "info": "Eiland & beeldenpark",
+  "lat": 45.802,
+  "lng": 1.8659,
+  "score": "–",
+  "w": 9,
+  "web": "https://ciapvassiviere.org",
+  "desc": "Autovrij eiland in het Lac de Vassivière, te voet bereikbaar over een loopbrug. Op het eiland ligt een beeldenbos met kunstwerken tussen de bomen en het Centre International d'Art et du Paysage. Heerlijk wandelen, en je hebt overal uitzicht op het meer."
+ },
+ {
+  "n": "Château de Châlus-Chabrol",
+  "plaats": "Châlus",
+  "info": "Kasteel",
+  "lat": 45.6576,
+  "lng": 0.9793,
+  "score": "–",
+  "w": 6,
+  "desc": "Middeleeuws kasteel met een ronde donjon, beroemd omdat Richard Leeuwenhart hier in 1199 dodelijk gewond raakte. Je kunt het kasteel bezoeken. Ligt aan de 'Route Richard Cœur de Lion'."
+ },
+ {
+  "n": "Château de Montbrun",
+  "plaats": "Dournazac",
+  "info": "Kasteel",
+  "lat": 45.6361,
+  "lng": 0.8981,
+  "score": "–",
+  "w": 6,
+  "desc": "Sprookjesachtig middeleeuws kasteel met een vierkante donjon, gespiegeld in een vijver. Het is privébezit; je bekijkt het vanaf de weg en het water. Mooi fotomoment op de route langs de kastelen van Richard Leeuwenhart."
+ },
+ {
+  "n": "Château de Ventadour",
+  "plaats": "Moustier-Ventadour",
+  "info": "Kasteelruïne",
+  "lat": 45.3924,
+  "lng": 2.1166,
+  "score": "–",
+  "w": 7,
+  "desc": "Ruïne van een machtige burcht op een rotspunt boven de kloof van de Luzège, ooit een centrum van de troubadourscultuur. Indrukwekkende plek met mooie uitzichten. Zomer is de beste tijd om de ruïne te bezoeken."
+ },
+ {
+  "n": "Tours de Merle",
+  "plaats": "Saint-Geniez-ô-Merle",
+  "info": "Middeleeuwse ruïne",
+  "lat": 45.0637,
+  "lng": 2.0747,
+  "score": "–",
+  "w": 8,
+  "web": "https://toursdemerle.fr",
+  "desc": "Middeleeuwse torens op een rotsuitloper in een lus van de Maronne, verscholen in een bosrijk dal. In de zomer zijn er middeleeuwse activiteiten voor kinderen. Ongeveer 1 uur 50 rijden, dus een echte dagtocht."
+ },
+ {
+  "n": "Abbatiale de Solignac",
+  "plaats": "Solignac",
+  "info": "Abdijkerk",
+  "lat": 45.7547,
+  "lng": 1.2757,
+  "score": "–",
+  "w": 6,
+  "desc": "Romaanse abdijkerk met indrukwekkende koepels, een van de mooiste van de Limousin. Mooi en rustig, snel bezocht. Goed te combineren met het Parc du Reynou, dat vlakbij ligt."
+ },
+ {
+  "n": "Beaulieu-sur-Dordogne",
+  "plaats": "Beaulieu-sur-Dordogne",
+  "info": "Historisch stadje",
+  "lat": 44.9783,
+  "lng": 1.8383,
+  "score": "–",
+  "w": 8,
+  "desc": "Sfeervol stadje aan de Dordogne met een romaanse abdijkerk met een beroemd timpaan en de Chapelle des Pénitents aan het water. Leuke kades om te picknicken. Goed te combineren met Curemonte of Collonges."
+ },
+ {
+  "n": "Abbaye du Moutier-d'Ahun",
+  "plaats": "Moutier-d'Ahun",
+  "info": "Abdij",
+  "lat": 46.0902,
+  "lng": 2.0549,
+  "score": "–",
+  "w": 6,
+  "desc": "Abdijkerk aan de Creuse met prachtig houtsnijwerk in het koor, en een oude stenen brug over de rivier. Klein maar bijzonder. Combineer het met Aubusson of de Loups de Chabrières."
+ },
+ {
+  "n": "Gouffre de la Fage",
+  "plaats": "Noailles",
+  "info": "Grot",
+  "lat": 45.0792,
+  "lng": 1.526,
+  "score": "–",
+  "w": 7,
+  "desc": "Grot bij Brive met druipstenen en een grote kolonie vleermuizen. Rondleidingen van ongeveer een uur; ook in de zomer is het binnen fris, dus neem een trui mee. Goed te combineren met Collonges en Turenne."
+ },
+ {
+  "n": "Lascaux IV",
+  "plaats": "Montignac-Lascaux",
+  "info": "Grotreplica",
+  "lat": 45.0579,
+  "lng": 1.1695,
+  "score": "–",
+  "w": 10,
+  "web": "https://lascaux.fr",
+  "desc": "Volledige replica van de beroemde prehistorische grot van Lascaux, met de beroemde schilderingen van dieren. Indrukwekkend voor jong en oud. Ongeveer 1 uur 45 rijden; reserveer je tickets in de zomer vooraf."
+ },
+ {
+  "n": "Sarlat-la-Canéda",
+  "plaats": "Sarlat-la-Canéda",
+  "info": "Middeleeuws stadje",
+  "lat": 44.8928,
+  "lng": 1.2153,
+  "score": "–",
+  "w": 8,
+  "web": "https://www.sarlat-tourisme.com",
+  "desc": "Het middeleeuwse hart van de Périgord Noir, met gele zandstenen panden en smalle steegjes. Druk in de zomer, maar erg sfeervol, vooral op marktdag. Ongeveer 2 uur rijden; combineer met Lascaux IV."
+ },
+ {
+  "n": "Gouffre de Padirac",
+  "plaats": "Padirac",
+  "info": "Grot",
+  "lat": 44.8582,
+  "lng": 1.7501,
+  "score": "–",
+  "w": 10,
+  "web": "https://www.gouffre-de-padirac.com",
+  "desc": "Een enorme natuurlijke put waarin je ruim 100 meter afdaalt naar een ondergrondse rivier, die je deels per bootje bevaart. Spectaculair voor het hele gezin. Ongeveer 2 uur rijden; in de zomer vooraf reserveren."
+ },
+ {
+  "n": "Rocamadour",
+  "plaats": "Rocamadour",
+  "info": "Bedevaartsoord",
+  "lat": 44.8003,
+  "lng": 1.6186,
+  "score": "–",
+  "w": 9,
+  "web": "https://www.rocamadour.com",
+  "desc": "Middeleeuws bedevaartsdorp dat letterlijk tegen een steile rotswand is gebouwd, met kapellen en een kasteel bovenop. Adembenemend zicht vanaf L'Hospitalet. Ongeveer 2 uur rijden; goed te combineren met Padirac."
+ },
+ {
+  "n": "Les Jardins de Colette",
+  "plaats": "Varetz",
+  "info": "Tuinen",
+  "lat": 45.1818,
+  "lng": 1.4579,
+  "score": "–",
+  "w": 6,
+  "desc": "Thematuinen gewijd aan de schrijfster Colette, met bloemen en wandelpaden. Rustig en kleurrijk. Leuk als korte stop bij Brive."
+ },
+ {
+  "n": "Château de Pompadour",
+  "plaats": "Arnac-Pompadour",
+  "info": "Kasteel & paardenstoeterij",
+  "lat": 45.3968,
+  "lng": 1.3826,
+  "score": "–",
+  "w": 7,
+  "web": "https://www.pompadour.net",
+  "desc": "Kasteel dat ooit van Madame de Pompadour was, met ernaast de nationale paardenstoeterij. Pompadour noemt zichzelf de 'stad van het paard' en in de zomer zijn er paardenevenementen. Leuk voor paardenliefhebbers."
+ },
+ {
+  "n": "Forteresse de Crozant",
+  "plaats": "Crozant",
+  "info": "Kasteelruïne",
+  "lat": 46.3919,
+  "lng": 1.6216,
+  "score": "–",
+  "w": 7,
+  "desc": "Imposante burchtruïne op een rotsspits boven de samenvloeiing van de Creuse en de Sédelle. Het landschap inspireerde de impressionisten. Ongeveer 1,5 uur rijden; neem stevige schoenen mee."
+ },
+ {
+  "n": "Viaduc des Rochers Noirs",
+  "plaats": "Lapleau",
+  "info": "Historisch viaduct",
+  "lat": 45.2681,
+  "lng": 2.1824,
+  "score": "–",
+  "w": 6,
+  "desc": "Oud hangviaduct van een voormalige tramlijn, hoog boven de kloof van de Luzège. Indrukwekkend bouwwerk in een wild, bebost landschap. Bekijk het vanaf de uitkijkpunten; combineer met het Château de Ventadour."
+ },
+ {
+  "n": "Pierres Jaumâtres",
+  "plaats": "Toulx-Sainte-Croix",
+  "info": "Granietrotsen",
+  "lat": 46.3132,
+  "lng": 2.2265,
+  "score": "–",
+  "w": 6,
+  "desc": "Een chaos van enorme granietblokken op een heuveltop, omgeven door legendes; George Sand schreef erover. Kinderen kunnen er heerlijk klauteren. Ongeveer 1,5 uur rijden, ten noorden van Aubusson."
+ },
+ {
+  "n": "Château de Lastours",
+  "plaats": "Rilhac-Lastours",
+  "info": "Kasteelruïne",
+  "lat": 45.6494,
+  "lng": 1.1211,
+  "score": "–",
+  "w": 6,
+  "desc": "Middeleeuwse kasteelruïne met een torenhoge donjon, gelegen aan de route van Richard Leeuwenhart. In de zomer zijn er rondleidingen en activiteiten. Goed te combineren met Châlus."
+ },
+ {
+  "n": "Tour Zizim",
+  "plaats": "Bourganeuf",
+  "info": "Historische toren",
+  "lat": 45.954,
+  "lng": 1.7567,
+  "score": "–",
+  "w": 5,
+  "desc": "Middeleeuwse toren in Bourganeuf, verbonden met de Ottomaanse prins Zizim die hier gevangen zat. Klein stadje met een mooi oud centrum. Op ongeveer 30 minuten rijden; combineer met het Lac de Vassivière."
+ },
+ {
+  "n": "Meymac",
+  "plaats": "Meymac",
+  "info": "Historisch stadje",
+  "lat": 45.5358,
+  "lng": 2.1469,
+  "score": "–",
+  "w": 6,
+  "web": "https://www.meymac.fr",
+  "desc": "Stadje met een middeleeuws centrum rond een romaanse abdijkerk, aan de rand van het Plateau de Millevaches. Goede uitvalsbasis voor de Tourbière du Longeyroux en de Mont Bessou."
+ },
+ {
+  "n": "Argentat-sur-Dordogne",
+  "plaats": "Argentat-sur-Dordogne",
+  "info": "Stadje aan de rivier",
+  "lat": 45.0934,
+  "lng": 1.9376,
+  "score": "–",
+  "w": 7,
+  "desc": "Stadje aan de Dordogne met fotogenieke kades, waar vroeger platte bootjes (gabares) aanlegden. Leuk om langs het water te slenteren en een ijsje te eten. Combineer met de Tours de Merle."
+ },
+ {
+  "n": "Saint-Robert",
+  "plaats": "Saint-Robert",
+  "info": "Plus Beaux Village",
+  "lat": 45.2553,
+  "lng": 1.2931,
+  "score": "–",
+  "w": 6,
+  "web": "https://www.saintrobert.fr",
+  "desc": "Klein Plus Beaux Village op een heuvel, met een romaanse kerk en uitzicht over het glooiende landschap. Rustig en mooi. Combineer met Ségur-le-Château of de Jardins de l'Imaginaire."
+ },
+ {
+  "n": "Abbaye d'Aubazine & Canal des Moines",
+  "plaats": "Aubazine",
+  "info": "Abdij & wandeling",
+  "lat": 45.1747,
+  "lng": 1.67,
+  "score": "–",
+  "w": 8,
+  "desc": "Cisterciënzer abdij waar Coco Chanel opgroeide als weeskind. Vanaf het dorp loop je over het Canal des Moines, een 12e-eeuws kanaal dat langs de rotswand is uitgehakt. Leuke, vrij makkelijke wandeling voor gezinnen."
+ },
+ {
+  "n": "Suc au May – Monédières",
+  "plaats": "Chaumeil",
+  "info": "Uitzichtpunt",
+  "lat": 45.4715,
+  "lng": 1.8425,
+  "score": "–",
+  "w": 8,
+  "desc": "De bekendste top (908 m) van de Monédières, met een oriëntatietafel en weids uitzicht over de Limousin tot aan de Auvergne. Vanaf de parkeerplaats een korte klim. In de zomer kun je er bosbessen plukken."
+ },
+ {
+  "n": "Château de Bonneval",
+  "plaats": "Coussac-Bonneval",
+  "info": "Kasteel",
+  "lat": 45.512,
+  "lng": 1.3255,
+  "score": "–",
+  "w": 6,
+  "web": "https://www.chateaudebonneval.com",
+  "desc": "Middeleeuws kasteel met dikke torens, al eeuwen in handen van dezelfde familie. Rondleidingen in de zomer. Ongeveer een uur rijden."
+ },
+ {
+  "n": "Château de Jumilhac",
+  "plaats": "Jumilhac-le-Grand",
+  "info": "Kasteel",
+  "lat": 45.4931,
+  "lng": 1.06,
+  "score": "–",
+  "w": 7,
+  "desc": "Sprookjeskasteel met een dak vol torentjes en spitsen, boven de kloof van de Isle. Je kunt het kasteel en de tuinen bezoeken. Ongeveer 1 uur 15 rijden, in de Dordogne."
+ },
+ {
+  "n": "Tourbière du Longeyroux",
+  "plaats": "Meymac",
+  "info": "Hoogveen",
+  "lat": 45.5981,
+  "lng": 2.0724,
+  "score": "–",
+  "w": 7,
+  "desc": "Het grootste hoogveen van de Limousin, in het hart van het Plateau de Millevaches. Een wandelpad loopt door een wijds, bijna Scandinavisch landschap waar de Vézère ontspringt. Rustig en mooi, op ongeveer 45 minuten rijden."
+ },
+ {
+  "n": "Mont Bessou",
+  "plaats": "Meymac",
+  "info": "Uitzichtpunt",
+  "lat": 45.5703,
+  "lng": 2.1231,
+  "score": "–",
+  "w": 6,
+  "desc": "Met 976 meter een van de hoogste punten van de Limousin. Op de top staat een houten uitkijktoren met een panorama over de Millevaches tot de vulkanen van de Auvergne. Korte wandeling door het bos."
+ },
+ {
+  "n": "Les Jardins de l'Imaginaire",
+  "plaats": "Terrasson-Lavilledieu",
+  "info": "Tuinen",
+  "lat": 45.1242,
+  "lng": 1.3033,
+  "score": "–",
+  "w": 6,
+  "web": "https://www.jardins-imaginaire.com",
+  "desc": "Moderne terrastuinen op een helling boven Terrasson, met water, kunst en een prachtig uitzicht. In de zomer rondleidingen. Ongeveer 1 uur 30 rijden; combineer met Lascaux IV."
+ },
+ {
+  "n": "Source de la Vienne",
+  "plaats": "Millevaches",
+  "info": "Rivierbron",
+  "lat": 45.666,
+  "lng": 2.0921,
+  "score": "–",
+  "w": 5,
+  "desc": "De bron van de Vienne, de rivier die ook langs Eymoutiers stroomt. Rustige wandeling over het Plateau de Millevaches. Mooi verhaal voor kinderen: 'hier begint de rivier die langs Junora stroomt'."
+ },
+ {
+  "n": "Peyrat-le-Château",
+  "plaats": "Peyrat-le-Château",
+  "info": "Dorp aan het meer",
+  "lat": 45.8136,
+  "lng": 1.7736,
+  "score": "–",
+  "w": 5,
+  "desc": "Dorpje aan een meertje met een middeleeuwse donjon in het centrum, op weg naar het Lac de Vassivière. Leuk voor een korte stop met terrasje. Op ongeveer 15 minuten rijden."
+ }
+]
