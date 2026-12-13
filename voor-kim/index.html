@@ -1,0 +1,4431 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rond Junora</title>
+  <meta name="robots" content="noindex" />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <style>
+    :root {
+      --green: #2e7d32;
+      --green-dark: #1b5e20;
+      --blue: #1d4ed8;
+      --blue-dark: #1e3a8a;
+      --orange: #ea580c;
+      --orange-dark: #9a3412;
+      --teal: #0d9488;
+      --teal-dark: #115e59;
+      --brown: #b45309;
+      --brown-dark: #78350f;
+      --red: #dc2626;
+      --red-dark: #991b1b;
+      --wine: #9f1239;
+      --wine-dark: #881337;
+      --magenta: #db2777;
+      --magenta-dark: #9d174d;
+      --cyan: #0891b2;
+      --cyan-dark: #155e75;
+      --slate: #475569;
+      --slate-dark: #334155;
+      --gold: #f4c430;
+      --bg: #f5f5f4;
+      --card: #ffffff;
+      --text: #1c1917;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: var(--green);
+      --accent-dark: var(--green-dark);
+      --sidebar-w: 370px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text); background: var(--bg);
+    }
+
+    .app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+
+    header {
+      background: linear-gradient(135deg, var(--accent-dark), var(--accent));
+      color: #fff; padding: 12px 20px 0; box-shadow: 0 2px 6px rgba(0,0,0,.15);
+      z-index: 600; flex: 0 0 auto; transition: background .25s;
+    }
+    header h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: .2px; }
+    header p { margin: 3px 0 0; font-size: 12.5px; opacity: .9; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .tab {
+      appearance: none; border: none; cursor: pointer;
+      font-size: 14px; font-weight: 600; color: #fff;
+      background: rgba(255,255,255,.14);
+      padding: 9px 16px; border-radius: 9px 9px 0 0;
+      transition: background .15s;
+    }
+    .tab:hover { background: rgba(255,255,255,.24); }
+    .tab.active { background: var(--bg); color: var(--accent-dark); }
+    .tab .count { opacity: .7; font-weight: 500; font-size: 12px; }
+    .tab.active .count { opacity: .6; }
+
+    .main { display: flex; flex: 1 1 auto; min-height: 0; }
+
+    .sidebar {
+      width: var(--sidebar-w); flex: 0 0 var(--sidebar-w);
+      overflow-y: auto; background: var(--bg);
+      border-right: 1px solid var(--border);
+      -webkit-overflow-scrolling: touch;
+    }
+    #map { flex: 1 1 auto; min-width: 0; height: 100%; }
+
+    .item {
+      display: block; background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px 12px 12px; cursor: pointer; transition: background .15s;
+    }
+    .item:hover { background: #f0f7ff; }
+    .item.active { box-shadow: inset 3px 0 0 var(--accent); }
+
+    .item-head { display: flex; align-items: flex-start; gap: 10px; }
+    .badge {
+      flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%;
+      background: var(--accent); color: #fff; font-weight: 700; font-size: 13px;
+      display: flex; align-items: center; justify-content: center; margin-top: 1px;
+    }
+    .item-title { flex: 1 1 auto; min-width: 0; }
+    .item-name { font-weight: 600; font-size: 15px; line-height: 1.25; }
+    .score {
+      display: inline-block; margin-top: 4px; background: var(--gold);
+      color: #3d2c00; font-weight: 700; font-size: 12px;
+      padding: 1px 7px; border-radius: 10px; white-space: nowrap;
+    }
+    .score.none { background: #e5e7eb; color: #6b7280; }
+
+    /* Weging 1–10 (eigen aanrader-inschatting) */
+    .weging {
+      display: inline-block; margin: 4px 0 0 6px; font-weight: 700; font-size: 12px;
+      padding: 1px 7px; border-radius: 10px; white-space: nowrap; color: #fff;
+    }
+    .weging.hi  { background: #4338ca; }             /* 8–10: sterke aanrader */
+    .weging.mid { background: #818cf8; }             /* 6–7  */
+    .weging.lo  { background: #c7d2fe; color: #3730a3; } /* 1–5 */
+
+    .sortbar {
+      position: sticky; top: 0; z-index: 5;
+      display: flex; align-items: center; gap: 6px;
+      background: var(--bg); border-bottom: 1px solid var(--border);
+      padding: 8px 12px; font-size: 12.5px; color: var(--muted);
+    }
+    .sortbar button {
+      appearance: none; cursor: pointer; font-size: 12.5px; font-weight: 600;
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      padding: 3px 10px; border-radius: 14px;
+    }
+    .sortbar button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .tbgroup { display: inline-flex; align-items: center; gap: 6px; margin-right: 12px; }
+
+    /* Categorie-chip (Alles-tab) */
+    .catchip { display: inline-block; font-size: 11px; font-weight: 700; color: #fff; padding: 1px 7px; border-radius: 10px; margin: 4px 0 0 6px; white-space: nowrap; }
+
+    /* Like / gedaan / eigen cijfer */
+    .uacts { display: flex; align-items: center; gap: 8px; margin: 8px 0 0 36px; }
+    .uact { appearance: none; cursor: pointer; border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 2px 9px; font-size: 12.5px; font-weight: 600; color: var(--muted); line-height: 1.5; }
+    .uact.like { color: #e11d48; font-size: 14px; padding: 2px 8px; }
+    .uact.like.on { background: #ffe4e6; border-color: #fda4af; }
+    .uact.done.on { background: #16a34a; border-color: #16a34a; color: #fff; }
+    .ustars { display: inline-flex; gap: 1px; margin-left: 2px; }
+    .ustar { cursor: pointer; font-size: 16px; line-height: 1; color: #d1d5db; }
+    .ustar.on { color: var(--gold); }
+    .item.done { opacity: .62; }
+    .item.done .item-name::after { content: " ✓"; color: #16a34a; font-weight: 700; }
+
+    .meta { font-size: 12.5px; color: var(--muted); margin: 6px 0 0 36px; }
+    .drive { font-weight: 700; color: var(--text); margin: 3px 0 0 36px; font-size: 13.5px; }
+
+    .links { margin: 8px 0 0 36px; display: flex; flex-wrap: wrap; gap: 6px 8px; }
+    .links a {
+      font-size: 12px; text-decoration: none; color: var(--accent-dark);
+      border: 1px solid var(--border); background: #fff;
+      padding: 3px 8px; border-radius: 6px; white-space: nowrap;
+      transition: background .12s, border-color .12s;
+    }
+    .links a:hover { background: #f0f7ff; border-color: var(--accent); }
+    .links a.yt, .popup-links a.yt { color: #c4302b; border-color: #f0b3b0; font-weight: 600; }
+    .links a.yt:hover { background: #fdecea; border-color: #c4302b; }
+
+    .marker-num, .marker-o {
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-weight: 700; color: #fff; border: 2px solid #fff;
+      box-shadow: 0 1px 4px rgba(0,0,0,.4); font-size: 13px;
+    }
+    .marker-golf { background: var(--green); width: 28px; height: 28px; }
+    .marker-ski  { background: var(--blue); width: 28px; height: 28px; }
+    .marker-todo { background: var(--orange); width: 28px; height: 28px; }
+    .marker-actief { background: var(--teal); width: 28px; height: 28px; }
+    .marker-offroad { background: var(--brown); width: 28px; height: 28px; }
+    .marker-resto { background: var(--red); width: 28px; height: 28px; }
+    .marker-wijn { background: var(--wine); width: 28px; height: 28px; }
+    .marker-markt { background: var(--magenta); width: 28px; height: 28px; }
+    .marker-strand { background: var(--cyan); width: 28px; height: 28px; }
+    .marker-o    { background: #d32f2f; width: 30px; height: 30px; font-size: 14px; }
+
+    .popup-name { font-weight: 700; font-size: 14px; margin-bottom: 2px; }
+    .popup-meta { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .popup-drive { font-weight: 700; font-size: 13px; margin-bottom: 6px; }
+    .popup-desc { font-size: 12px; line-height: 1.45; color: var(--text); margin: 0 0 8px; }
+    .popup-links { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+    .popup-links a {
+      font-size: 11.5px; text-decoration: none; color: var(--accent-dark);
+      border: 1px solid var(--border); padding: 2px 6px; border-radius: 5px;
+    }
+    .leaflet-popup-content { margin: 10px 12px; max-height: 62vh; overflow-y: auto; }
+
+    footer {
+      flex: 0 0 auto; font-size: 11.5px; color: var(--muted);
+      background: #fff; border-top: 1px solid var(--border);
+      padding: 8px 20px; line-height: 1.5;
+    }
+
+    @media (max-width: 800px) {
+      header { padding: 10px 14px 0; }
+      header h1 { font-size: 17px; }
+      header p { font-size: 11.5px; }
+      /* Tabbalk: één horizontaal scrollbare rij i.p.v. veel rijen */
+      .tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; gap: 5px; margin-top: 8px; padding-bottom: 1px; scrollbar-width: none; }
+      .tabs::-webkit-scrollbar { display: none; }
+      .tab { flex: 0 0 auto; padding: 8px 12px; font-size: 13px; }
+      .main { flex-direction: column; }
+      #map { order: 1; height: 52vh; height: 52dvh; min-height: 240px; flex: 0 0 auto; }
+      .sidebar {
+        width: 100%; flex: 1 1 auto; height: auto;
+        border-right: none; border-top: 1px solid var(--border); order: 2;
+      }
+    }
+
+    :root { --purple: #7c3aed; --purple-dark: #5b21b6; }
+    .marker-musea { background: var(--purple); width: 28px; height: 28px; }
+    @media (max-width: 800px) { footer { max-height: 58px; overflow-y: auto; padding: 6px 14px; font-size: 11px; } }
+    .marker-start {
+      position: relative; width: 48px; height: 48px; border-radius: 50%;
+      background: #14532d; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.45), 0 0 0 4px rgba(20,83,45,.25);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .marker-start svg { margin-top: -2px; }
+    .marker-start span {
+      position: absolute; top: 50px; left: 50%; transform: translateX(-50%);
+      background: #14532d; color: #fff; font-weight: 700; font-size: 12px; letter-spacing: .2px;
+      padding: 1px 8px; border-radius: 9px; border: 2px solid #fff; white-space: nowrap;
+      box-shadow: 0 1px 4px rgba(0,0,0,.35);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1 id="titel"></h1>
+      <p id="subtitel"></p>
+      <div class="tabs" id="tabs"></div>
+    </header>
+    <div class="main">
+      <div class="sidebar" id="sidebar"></div>
+      <div id="map"></div>
+    </div>
+    <footer id="footer"></footer>
+  </div>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script>
+    const START = { lat: 45.7448, lng: 1.7018, naam: "Junora" };
+    const PEILDATUM = "11 december 2026";
+
+    // ---- Alle plekken per categorie (gegenereerd door gen.py; rijtijd via OSRM vanaf Junora) ----
+    const DATA = {
+ "golf": [
+  {
+   "n": "Golf du Chammet (Golf Rural)",
+   "plaats": "Peyrelevade",
+   "info": "9 holes",
+   "lat": 45.72626,
+   "lng": 2.00399,
+   "score": "7,5",
+   "rev": "https://www.leadingcourses.com/clubs/europe+france+nouvelle-aquitaine/golf-rural-du-chammet",
+   "web": "https://golfruralcorreze.wixsite.com/golfchammet",
+   "desc": "Landelijke 9-holesbaan op het plateau van Millevaches met uitzicht over het Lac de Chammet; vier holes lopen af naar het meer, vijf klimmen terug naar het clubhuis. Pittig heuvelachtig en rustiek, de dichtstbijzijnde baan vanaf Junora.",
+   "km": 34.0,
+   "min": 41
+  },
+  {
+   "n": "Golf de la Porcelaine",
+   "plaats": "Panazol (Limoges)",
+   "info": "18 holes",
+   "lat": 45.85779,
+   "lng": 1.3472,
+   "score": "8,3",
+   "rev": "https://www.leadingcourses.com/clubs/europe+france+nouvelle-aquitaine/golf-de-la-porcelaine",
+   "web": "https://golf-porcelaine.com/",
+   "desc": "Volgens golfers de beste baan rond Limoges: een 18-holesbaan in glooiend Limousin-landschap net ten oosten van de stad, met driving range en een pitch & putt erbij. Goed onderhouden en geschikt voor alle niveaus.",
+   "km": 39.0,
+   "min": 41
+  },
+  {
+   "n": "Golf Saint-Lazare (Golf de Limoges)",
+   "plaats": "Limoges",
+   "info": "18 holes",
+   "lat": 45.81235,
+   "lng": 1.28984,
+   "score": "7,5",
+   "rev": "https://www.leadingcourses.com/clubs/europe+france+nouvelle-aquitaine/golf-de-limoges",
+   "web": "https://ledomainedugolf.fr",
+   "desc": "Vlakke, met bomen omzoomde stadsbaan van 18 holes op een paar minuten van het centrum van Limoges, met hotel en restaurant op het domein. Toegankelijk voor alle niveaus en goede prijs-kwaliteit.",
+   "km": 38.3,
+   "min": 44
+  },
+  {
+   "n": "Golf Club de Brive (Planchetorte)",
+   "plaats": "Brive-la-Gaillarde",
+   "info": "18 holes",
+   "lat": 45.13897,
+   "lng": 1.50485,
+   "score": "8,0",
+   "rev": "https://www.leadingcourses.com/clubs/europe+france+nouvelle-aquitaine/golf-club-de-brive",
+   "desc": "Gevarieerde, uitdagende 18-holesbaan in het dal van Planchetorte, met een beek die op veel holes in het spel komt en sterk hellende fairways. Mooie ligging, maar wel smal en technisch.",
+   "km": 92.5,
+   "min": 76
+  },
+  {
+   "n": "Golf de Neuvic",
+   "plaats": "Neuvic",
+   "info": "9+9 holes",
+   "lat": 45.38876,
+   "lng": 2.28753,
+   "score": "7,8",
+   "rev": "https://www.leadingcourses.com/clubs/europe+france+nouvelle-aquitaine/golf-de-neuvic",
+   "desc": "Technische 9-holesbaan op 630 m hoogte met waterhindernissen en uitzicht op het Lac de la Triouzoune, plus een pitch & putt voor beginners. Hellende fairways en greens: een buggy is geen overbodige luxe.",
+   "km": 80.8,
+   "min": 81
+  },
+  {
+   "n": "Golf Domaine d'Essendiéras",
+   "plaats": "Saint-Médard-d'Excideuil",
+   "info": "9 holes",
+   "lat": 45.35355,
+   "lng": 1.09674,
+   "score": "7,6",
+   "rev": "https://www.leadingcourses.com/clubs/europe+france+nouvelle-aquitaine/golf-domaine-d-essendi%C3%A9ras",
+   "desc": "Uitdagende 9-holesbaan (par 36) uit 2009, aangelegd op een voormalige appelboomgaard op een landgoed in de noordelijke Dordogne. Flinke hoogteverschillen, smalle fairways en mooie vergezichten.",
+   "km": 83.3,
+   "min": 85
+  },
+  {
+   "n": "Golf Club de Mortemart",
+   "plaats": "Mortemart",
+   "info": "18 holes",
+   "lat": 46.05277,
+   "lng": 0.95465,
+   "score": "7,6",
+   "rev": "https://www.leadingcourses.com/clubs/europe+france+nouvelle-aquitaine/golf-club-de-mortemart",
+   "web": "https://golfdemortemart.jimdoweb.com",
+   "desc": "Rustige bosrijke baan bij een van de 'plus beaux villages de France', met uitzicht op de Monts de Blond. De oudere eerste negen is kort met snelle greens, de nieuwere tweede negen langer met verhoogde greens.",
+   "km": 89.3,
+   "min": 88
+  },
+  {
+   "n": "Golf du Coiroux",
+   "plaats": "Aubazine",
+   "info": "18+9 holes",
+   "lat": 45.18538,
+   "lng": 1.72171,
+   "score": "7,8",
+   "rev": "https://www.leadingcourses.com/clubs/europe+france+nouvelle-aquitaine/golf-du-coiroux",
+   "web": "https://www.golf-coiroux.com",
+   "desc": "Heuvelachtige 18-holesbaan (par 70) in 175 hectare bos naast het recreatiemeer van Coiroux, met blinde holes en doglegs, plus een compacte 9-holes pitch & putt. Handig te combineren met een dagje aan het meer met de kinderen.",
+   "km": 95.7,
+   "min": 92
+  },
+  {
+   "n": "Golf de la Jonchère",
+   "plaats": "Gouzon",
+   "info": "18 holes",
+   "lat": 46.20795,
+   "lng": 2.26152,
+   "score": "6,7",
+   "rev": "https://www.leadingcourses.com/clubs/europe+france+nouvelle-aquitaine/la-jonchere-golf",
+   "web": "https://www.golfdelajonchere.com/",
+   "desc": "De enige 18-holesbaan van de Creuse, vlak en ruim opgezet op een domein van 120 hectare, met een pitch & putt erbij. De greens worden geprezen, het onderhoud van de fairways wisselt nogal.",
+   "km": 97.6,
+   "min": 94
+  },
+  {
+   "n": "The Souillac Golf & Country Club",
+   "plaats": "Lachapelle-Auzac",
+   "info": "18 holes",
+   "lat": 44.95101,
+   "lng": 1.45924,
+   "score": "7,5",
+   "rev": "https://www.leadingcourses.com/clubs/europe+france+occitanie/the-souillac-golf-country-club",
+   "web": "https://www.souillaccountryclub.com/golf/",
+   "desc": "Heuvelachtige 18-holesbaan van Jeremy Pern in een eikenbos met wijde uitzichten over het Quercy; veel korte maar smalle par 4's en steile looproutes, dus neem een buggy. Ligt vlak bij Souillac en de Dordogne-vallei.",
+   "km": 117.1,
+   "min": 103
+  },
+  {
+   "n": "Golf du Genêt",
+   "plaats": "Saint-Barthélemy-de-Bussière",
+   "info": "9 holes",
+   "lat": 45.65225,
+   "lng": 0.73576,
+   "score": "6,9",
+   "rev": "https://www.leadingcourses.com/clubs/europe+france+nouvelle-aquitaine/golf-du-gen%C3%AAt",
+   "web": "https://golfdugenet.fr/",
+   "desc": "Informele 9-holesbaan (par 35) in het Parc naturel Périgord-Limousin, heuvelachtig met veel bomen en water, waaronder een par 3 over een meertje. Eenvoudige faciliteiten en een gastvrije eigenaar; op woensdag en in het weekend eerst even bellen.",
+   "km": 101.0,
+   "min": 105
+  },
+  {
+   "n": "Golf International de la Prèze",
+   "plaats": "Écuras",
+   "info": "18 holes",
+   "lat": 45.71149,
+   "lng": 0.58481,
+   "score": "7,4",
+   "rev": "https://www.leadingcourses.com/clubs/europe+france+nouvelle-aquitaine/golf-international-de-la-preze",
+   "desc": "Kampioenschapsbaan van 18 holes (par 72) op een landgoed aan de rand van Charente, Haute-Vienne en Dordogne, met daarnaast een pitch & putt. Een van de serieuzere banen in de wijde omtrek.",
+   "km": 116.6,
+   "min": 113
+  },
+  {
+   "n": "Golf du Mont-Dore",
+   "plaats": "Le Mont-Dore",
+   "info": "9 holes",
+   "lat": 45.58206,
+   "lng": 2.78835,
+   "score": "7,4",
+   "rev": "https://www.leadingcourses.com/clubs/europe+france+auvergne-rh%C3%B4ne-alpes/golf-du-mont-dore",
+   "web": "https://www.golfdumontdore.org",
+   "desc": "Berggolf sinds 1927 op een plateau in het Sancy-massief, met golvende, hellende fairways en weids uitzicht over de vulkanen. Te combineren met een dagje Mont-Dore of de Puy de Sancy.",
+   "km": 125.7,
+   "min": 114
+  },
+  {
+   "n": "Golf Club de Périgueux",
+   "plaats": "Marsac-sur-l'Isle",
+   "info": "18 holes",
+   "lat": 45.19414,
+   "lng": 0.66903,
+   "score": "7,7",
+   "rev": "https://www.leadingcourses.com/clubs/europe+france+nouvelle-aquitaine/golf-club-de-p%C3%A9rigueux",
+   "desc": "Vlakke 18-holesbaan langs de rivieren de Isle en de Beauronne, vijf minuten van het historische centrum van Périgueux, met een 9-holes pitch & putt. Toegankelijk voor beginners en toch uitdagend voor betere spelers.",
+   "km": 164.0,
+   "min": 121
+  },
+  {
+   "n": "Golf de la Marterie",
+   "plaats": "Saint-Félix-de-Reilhac-et-Mortemart",
+   "info": "18 holes",
+   "lat": 44.99803,
+   "lng": 0.87709,
+   "score": "7,6",
+   "rev": "https://www.leadingcourses.com/clubs/europe+france+nouvelle-aquitaine/golf-de-la-marterie",
+   "desc": "18-holesbaan van Michel Gayon tussen 70 hectare bos en heuvels in de Périgord Noir: eerst bosrijk, daarna een meer links-achtige finish. Smal en vraagt precisie, en het hele jaar bespeelbaar.",
+   "km": 150.9,
+   "min": 125
+  }
+ ],
+ "todo": [
+  {
+   "n": "Eymoutiers – oud tanneursstadje",
+   "plaats": "Eymoutiers",
+   "info": "Historisch stadje",
+   "lat": 45.7389,
+   "lng": 1.7433,
+   "score": "–",
+   "w": 7,
+   "desc": "Het dichtstbijzijnde stadje (3 km), ooit een stad van leerlooiers aan de Vienne. Slenter langs de oude tanneurshuizen met open zolders en bekijk de collégiale met haar glas-in-loodramen. Ideaal voor een korte ochtend met boodschappen en een terrasje.",
+   "km": 4.1,
+   "min": 6
+  },
+  {
+   "n": "Peyrat-le-Château",
+   "plaats": "Peyrat-le-Château",
+   "info": "Dorp aan het meer",
+   "lat": 45.8136,
+   "lng": 1.7736,
+   "score": "–",
+   "w": 5,
+   "desc": "Dorpje aan een meertje met een middeleeuwse donjon in het centrum, op weg naar het Lac de Vassivière. Leuk voor een korte stop met terrasje. Op ongeveer 15 minuten rijden.",
+   "km": 14.0,
+   "min": 17
+  },
+  {
+   "n": "Saint-Léonard-de-Noblat",
+   "plaats": "Saint-Léonard-de-Noblat",
+   "info": "Middeleeuws stadje",
+   "lat": 45.8383,
+   "lng": 1.4914,
+   "score": "–",
+   "w": 8,
+   "desc": "Middeleeuws stadje op een heuvel boven de Vienne, pleisterplaats op de pelgrimsroute naar Compostela. De romaanse collégiale met klokkentoren staat op de UNESCO-lijst. Leuke straatjes met vakwerk en porseleinwinkels, op ongeveer 35 minuten rijden.",
+   "km": 25.4,
+   "min": 28
+  },
+  {
+   "n": "Île de Vassivière – kunsteiland",
+   "plaats": "Beaumont-du-Lac",
+   "info": "Eiland & beeldenpark",
+   "lat": 45.802,
+   "lng": 1.8659,
+   "score": "–",
+   "w": 9,
+   "web": "https://ciapvassiviere.org",
+   "desc": "Autovrij eiland in het Lac de Vassivière, te voet bereikbaar over een loopbrug. Op het eiland ligt een beeldenbos met kunstwerken tussen de bomen en het Centre International d'Art et du Paysage. Heerlijk wandelen, en je hebt overal uitzicht op het meer.",
+   "km": 19.7,
+   "min": 28
+  },
+  {
+   "n": "Mont Gargan",
+   "plaats": "Saint-Gilles-les-Forêts",
+   "info": "Uitzichtpunt",
+   "lat": 45.6202,
+   "lng": 1.6478,
+   "score": "–",
+   "w": 8,
+   "desc": "Een van de bekendste uitzichtpunten van de Limousin (731 m), met de ruïne van een kapel op de top. Vanaf boven kijk je bij helder weer heel ver over de Millevaches. Korte klim vanaf de parkeerplaats, op maar ongeveer 20 minuten rijden.",
+   "km": 27.9,
+   "min": 33
+  },
+  {
+   "n": "Saut de la Virole",
+   "plaats": "Lestards",
+   "info": "Waterval",
+   "lat": 45.5756,
+   "lng": 1.8541,
+   "score": "–",
+   "w": 7,
+   "desc": "Mooie waterval in de Vézère, midden in het bos bij Treignac. Rustig wandelpad langs de rivier met grote rotsblokken. Ideaal voor een korte wandeling met picknick.",
+   "km": 28.7,
+   "min": 33
+  },
+  {
+   "n": "Tour Zizim",
+   "plaats": "Bourganeuf",
+   "info": "Historische toren",
+   "lat": 45.954,
+   "lng": 1.7567,
+   "score": "–",
+   "w": 5,
+   "desc": "Middeleeuwse toren in Bourganeuf, verbonden met de Ottomaanse prins Zizim die hier gevangen zat. Klein stadje met een mooi oud centrum. Op ongeveer 30 minuten rijden; combineer met het Lac de Vassivière.",
+   "km": 32.9,
+   "min": 36
+  },
+  {
+   "n": "Treignac",
+   "plaats": "Treignac",
+   "info": "Petite Cité de Caractère",
+   "lat": 45.5369,
+   "lng": 1.7953,
+   "score": "–",
+   "w": 7,
+   "desc": "Pittoresk stadje boven de Vézère met een oude stenen brug, smalle steegjes en een overdekte graanhal. Goede uitvalsbasis voor de Rocher des Folles en het Saut de la Virole. Ongeveer 35 minuten rijden.",
+   "km": 35.1,
+   "min": 37
+  },
+  {
+   "n": "Rochers de Clamouzat",
+   "plaats": "Faux-la-Montagne",
+   "info": "Granietrotsen",
+   "lat": 45.7196,
+   "lng": 1.9283,
+   "score": "–",
+   "w": 6,
+   "desc": "Een bijzondere plek op een heuveltop in het bos met grillige granietblokken en rotsen met uitgeslepen schaaltjes, omgeven door legendes. Leuk klauterwerk voor kinderen. Dichtbij, op weg naar het Lac de Vassivière.",
+   "km": 29.3,
+   "min": 39
+  },
+  {
+   "n": "Rocher des Folles – Gorges de la Vézère",
+   "plaats": "Affieux",
+   "info": "Uitzichtpunt",
+   "lat": 45.5398,
+   "lng": 1.7869,
+   "score": "–",
+   "w": 7,
+   "desc": "Rotsen hoog boven de beboste kloof van de Vézère bij Treignac, met uitzicht over het dal. Rond het Rocher des Folles lopen mooie wandelpaden. Combineer met Treignac en het Saut de la Virole.",
+   "km": 36.0,
+   "min": 39
+  },
+  {
+   "n": "Parc zoologique du Reynou",
+   "plaats": "Le Vigen",
+   "info": "Dierenpark",
+   "lat": 45.7594,
+   "lng": 1.3024,
+   "score": "–",
+   "w": 9,
+   "desc": "Groot dierenpark in een glooiend landschapspark ten zuiden van Limoges, met onder meer giraffen, tijgers, wolven en neushoorns. Ruim opgezet, met lange wandelroutes. Topper voor gezinnen; trek er minstens een halve dag voor uit.",
+   "km": 38.7,
+   "min": 43
+  },
+  {
+   "n": "Abbatiale de Solignac",
+   "plaats": "Solignac",
+   "info": "Abdijkerk",
+   "lat": 45.7547,
+   "lng": 1.2757,
+   "score": "–",
+   "w": 6,
+   "desc": "Romaanse abdijkerk met indrukwekkende koepels, een van de mooiste van de Limousin. Mooi en rustig, snel bezocht. Goed te combineren met het Parc du Reynou, dat vlakbij ligt.",
+   "km": 41.2,
+   "min": 44
+  },
+  {
+   "n": "Tourbière du Longeyroux",
+   "plaats": "Meymac",
+   "info": "Hoogveen",
+   "lat": 45.5981,
+   "lng": 2.0724,
+   "score": "–",
+   "w": 7,
+   "desc": "Het grootste hoogveen van de Limousin, in het hart van het Plateau de Millevaches. Een wandelpad loopt door een wijds, bijna Scandinavisch landschap waar de Vézère ontspringt. Rustig en mooi, op ongeveer 45 minuten rijden.",
+   "km": 46.0,
+   "min": 45
+  },
+  {
+   "n": "Limoges – historisch centrum",
+   "plaats": "Limoges",
+   "info": "Stad van het porselein",
+   "lat": 45.8289,
+   "lng": 1.2667,
+   "score": "–",
+   "w": 8,
+   "web": "https://www.destination-limoges.com",
+   "desc": "De hoofdstad van de Limousin: wandel van de gotische kathedraal Saint-Étienne en de Jardins de l'Évêché naar de oude slagerswijk (Quartier de la Boucherie). Vergeet het art-decostation Gare des Bénédictins niet. Fijn voor een regendag of een middag shoppen.",
+   "km": 41.7,
+   "min": 47
+  },
+  {
+   "n": "Source de la Vienne",
+   "plaats": "Millevaches",
+   "info": "Rivierbron",
+   "lat": 45.666,
+   "lng": 2.0921,
+   "score": "–",
+   "w": 5,
+   "desc": "De bron van de Vienne, de rivier die ook langs Eymoutiers stroomt. Rustige wandeling over het Plateau de Millevaches. Mooi verhaal voor kinderen: 'hier begint de rivier die langs Junora stroomt'.",
+   "km": 49.0,
+   "min": 48
+  },
+  {
+   "n": "Mont Bessou",
+   "plaats": "Meymac",
+   "info": "Uitzichtpunt",
+   "lat": 45.5703,
+   "lng": 2.1231,
+   "score": "–",
+   "w": 6,
+   "desc": "Met 976 meter een van de hoogste punten van de Limousin. Op de top staat een houten uitkijktoren met een panorama over de Millevaches tot de vulkanen van de Auvergne. Korte wandeling door het bos.",
+   "km": 46.8,
+   "min": 49
+  },
+  {
+   "n": "Suc au May – Monédières",
+   "plaats": "Chaumeil",
+   "info": "Uitzichtpunt",
+   "lat": 45.4715,
+   "lng": 1.8425,
+   "score": "–",
+   "w": 8,
+   "desc": "De bekendste top (908 m) van de Monédières, met een oriëntatietafel en weids uitzicht over de Limousin tot aan de Auvergne. Vanaf de parkeerplaats een korte klim. In de zomer kun je er bosbessen plukken.",
+   "km": 44.8,
+   "min": 51
+  },
+  {
+   "n": "Meymac",
+   "plaats": "Meymac",
+   "info": "Historisch stadje",
+   "lat": 45.5358,
+   "lng": 2.1469,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.meymac.fr",
+   "desc": "Stadje met een middeleeuws centrum rond een romaanse abdijkerk, aan de rand van het Plateau de Millevaches. Goede uitvalsbasis voor de Tourbière du Longeyroux en de Mont Bessou.",
+   "km": 52.7,
+   "min": 52
+  },
+  {
+   "n": "Château de Bonneval",
+   "plaats": "Coussac-Bonneval",
+   "info": "Kasteel",
+   "lat": 45.512,
+   "lng": 1.3255,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.chateaudebonneval.com",
+   "desc": "Middeleeuws kasteel met dikke torens, al eeuwen in handen van dezelfde familie. Rondleidingen in de zomer. Ongeveer een uur rijden.",
+   "km": 49.6,
+   "min": 52
+  },
+  {
+   "n": "Uzerche – 'parel van de Limousin'",
+   "plaats": "Uzerche",
+   "info": "Historisch stadje",
+   "lat": 45.4247,
+   "lng": 1.5633,
+   "score": "–",
+   "w": 8,
+   "desc": "Stadje op een rotsuitloper in een lus van de Vézère, vol huizen met torentjes en leistenen daken. Het mooiste zicht heb je vanaf de overkant van de rivier. Combineer het goed met de Gorges de la Vézère of Ségur-le-Château.",
+   "km": 53.5,
+   "min": 53
+  },
+  {
+   "n": "Aubusson – wandtapijtstad",
+   "plaats": "Aubusson",
+   "info": "Historisch stadje",
+   "lat": 45.9568,
+   "lng": 2.1701,
+   "score": "–",
+   "w": 7,
+   "desc": "Stadje in het dal van de Creuse dat wereldberoemd is om zijn wandtapijten (UNESCO immaterieel erfgoed). Wandel langs de rivier, de oude bruggen en de ateliers van wevers. Rustig en sfeervol, ongeveer een uur rijden.",
+   "km": 58.9,
+   "min": 60
+  },
+  {
+   "n": "Ségur-le-Château",
+   "plaats": "Ségur-le-Château",
+   "info": "Plus Beaux Village",
+   "lat": 45.4294,
+   "lng": 1.305,
+   "score": "–",
+   "w": 8,
+   "desc": "Klein Plus Beaux Village in een bocht van de Auvézère, met een kasteelruïne op de heuvel en vakwerkhuizen langs het water. Heerlijk om rond te slenteren en bij de rivier te picknicken. Ongeveer een uur rijden.",
+   "km": 59.7,
+   "min": 61
+  },
+  {
+   "n": "Château de Pompadour",
+   "plaats": "Arnac-Pompadour",
+   "info": "Kasteel & paardenstoeterij",
+   "lat": 45.3968,
+   "lng": 1.3826,
+   "score": "–",
+   "w": 7,
+   "web": "https://www.pompadour.net",
+   "desc": "Kasteel dat ooit van Madame de Pompadour was, met ernaast de nationale paardenstoeterij. Pompadour noemt zichzelf de 'stad van het paard' en in de zomer zijn er paardenevenementen. Leuk voor paardenliefhebbers.",
+   "km": 57.8,
+   "min": 61
+  },
+  {
+   "n": "Labyrinthe Géant des Monts de Guéret",
+   "plaats": "Guéret",
+   "info": "Doolhof",
+   "lat": 46.148,
+   "lng": 1.861,
+   "score": "–",
+   "w": 8,
+   "web": "https://www.labyrinthe-gueret.fr",
+   "desc": "Een van de grootste permanente plantendoolhoven ter wereld, vlak bij Guéret. Kinderen kunnen er uren in verdwalen. In juli en augustus dagelijks open; ligt vlak bij het wolvenpark van Chabrières.",
+   "km": 62.1,
+   "min": 62
+  },
+  {
+   "n": "Château de Lastours",
+   "plaats": "Rilhac-Lastours",
+   "info": "Kasteelruïne",
+   "lat": 45.6494,
+   "lng": 1.1211,
+   "score": "–",
+   "w": 6,
+   "desc": "Middeleeuwse kasteelruïne met een torenhoge donjon, gelegen aan de route van Richard Leeuwenhart. In de zomer zijn er rondleidingen en activiteiten. Goed te combineren met Châlus.",
+   "km": 57.5,
+   "min": 64
+  },
+  {
+   "n": "Parc animalier Les Loups de Chabrières",
+   "plaats": "Sainte-Feyre",
+   "info": "Wolvenpark",
+   "lat": 46.1272,
+   "lng": 1.8913,
+   "score": "–",
+   "w": 8,
+   "web": "https://www.loups-chabrieres.com/au-quotidien/parc-animalier/",
+   "desc": "Wolvenpark in het bos bij Guéret, waar roedels wolven in ruime verblijven leven. Vanaf uitkijkpunten langs een schaduwrijk pad zie je ze rondlopen. Te combineren met het Labyrinthe Géant vlakbij.",
+   "km": 61.7,
+   "min": 67
+  },
+  {
+   "n": "Château de Ventadour",
+   "plaats": "Moustier-Ventadour",
+   "info": "Kasteelruïne",
+   "lat": 45.3924,
+   "lng": 2.1166,
+   "score": "–",
+   "w": 7,
+   "desc": "Ruïne van een machtige burcht op een rotspunt boven de kloof van de Luzège, ooit een centrum van de troubadourscultuur. Indrukwekkende plek met mooie uitzichten. Zomer is de beste tijd om de ruïne te bezoeken.",
+   "km": 65.3,
+   "min": 67
+  },
+  {
+   "n": "Abbaye du Moutier-d'Ahun",
+   "plaats": "Moutier-d'Ahun",
+   "info": "Abdij",
+   "lat": 46.0902,
+   "lng": 2.0549,
+   "score": "–",
+   "w": 6,
+   "desc": "Abdijkerk aan de Creuse met prachtig houtsnijwerk in het koor, en een oude stenen brug over de rivier. Klein maar bijzonder. Combineer het met Aubusson of de Loups de Chabrières.",
+   "km": 65.4,
+   "min": 68
+  },
+  {
+   "n": "Village martyr d'Oradour-sur-Glane",
+   "plaats": "Oradour-sur-Glane",
+   "info": "Herdenkingsplek",
+   "lat": 45.9295,
+   "lng": 1.0388,
+   "score": "–",
+   "w": 9,
+   "desc": "Het ruïnedorp waar de SS op 10 juni 1944 bijna alle inwoners vermoordde, onaangeroerd bewaard als herinnering. Indrukwekkend en stil: uitgebrande huizen, auto's en de tramrails. Toegang via het Centre de la Mémoire; voor jonge kinderen zwaar, voor tieners zeer leerzaam.",
+   "km": 65.8,
+   "min": 69
+  },
+  {
+   "n": "Les Jardins de Colette",
+   "plaats": "Varetz",
+   "info": "Tuinen",
+   "lat": 45.1818,
+   "lng": 1.4579,
+   "score": "–",
+   "w": 6,
+   "desc": "Thematuinen gewijd aan de schrijfster Colette, met bloemen en wandelpaden. Rustig en kleurrijk. Leuk als korte stop bij Brive.",
+   "km": 90.7,
+   "min": 72
+  },
+  {
+   "n": "Cascades de Gimel",
+   "plaats": "Gimel-les-Cascades",
+   "info": "Watervallen",
+   "lat": 45.2989,
+   "lng": 1.8488,
+   "score": "–",
+   "w": 9,
+   "desc": "Drie watervallen achter elkaar (in totaal zo'n 140 meter verval) in een groene kloof net onder het dorpje Gimel. Een pad met trappen voert langs de cascades; stevige schoenen aan. Een van de mooiste natuurplekken van de Corrèze.",
+   "km": 72.0,
+   "min": 73
+  },
+  {
+   "n": "Espace Hermeline",
+   "plaats": "Bussière-Galant",
+   "info": "Recreatiepark",
+   "lat": 45.6143,
+   "lng": 1.0313,
+   "score": "–",
+   "w": 7,
+   "web": "https://www.espace-hermeline.com",
+   "desc": "Recreatiepark aan een meer met klimbos, vélorail over een oude spoorlijn, een megatokkelbaan over het water, minigolf en een treintje. Veel activiteiten vanaf 3 jaar. Leuk voor een volle dag met actieve kinderen.",
+   "km": 66.7,
+   "min": 74
+  },
+  {
+   "n": "Château de Châlus-Chabrol",
+   "plaats": "Châlus",
+   "info": "Kasteel",
+   "lat": 45.6576,
+   "lng": 0.9793,
+   "score": "–",
+   "w": 6,
+   "desc": "Middeleeuws kasteel met een ronde donjon, beroemd omdat Richard Leeuwenhart hier in 1199 dodelijk gewond raakte. Je kunt het kasteel bezoeken. Ligt aan de 'Route Richard Cœur de Lion'.",
+   "km": 68.7,
+   "min": 75
+  },
+  {
+   "n": "Château de Jumilhac",
+   "plaats": "Jumilhac-le-Grand",
+   "info": "Kasteel",
+   "lat": 45.4931,
+   "lng": 1.06,
+   "score": "–",
+   "w": 7,
+   "desc": "Sprookjeskasteel met een dak vol torentjes en spitsen, boven de kloof van de Isle. Je kunt het kasteel en de tuinen bezoeken. Ongeveer 1 uur 15 rijden, in de Dordogne.",
+   "km": 72.7,
+   "min": 77
+  },
+  {
+   "n": "Gouffre de la Fage",
+   "plaats": "Noailles",
+   "info": "Grot",
+   "lat": 45.0792,
+   "lng": 1.526,
+   "score": "–",
+   "w": 7,
+   "desc": "Grot bij Brive met druipstenen en een grote kolonie vleermuizen. Rondleidingen van ongeveer een uur; ook in de zomer is het binnen fris, dus neem een trui mee. Goed te combineren met Collonges en Turenne.",
+   "km": 98.7,
+   "min": 80
+  },
+  {
+   "n": "Abbaye d'Aubazine & Canal des Moines",
+   "plaats": "Aubazine",
+   "info": "Abdij & wandeling",
+   "lat": 45.1747,
+   "lng": 1.67,
+   "score": "–",
+   "w": 8,
+   "desc": "Cisterciënzer abdij waar Coco Chanel opgroeide als weeskind. Vanaf het dorp loop je over het Canal des Moines, een 12e-eeuws kanaal dat langs de rotswand is uitgehakt. Leuke, vrij makkelijke wandeling voor gezinnen.",
+   "km": 98.0,
+   "min": 80
+  },
+  {
+   "n": "Saint-Robert",
+   "plaats": "Saint-Robert",
+   "info": "Plus Beaux Village",
+   "lat": 45.2553,
+   "lng": 1.2931,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.saintrobert.fr",
+   "desc": "Klein Plus Beaux Village op een heuvel, met een romaanse kerk en uitzicht over het glooiende landschap. Rustig en mooi. Combineer met Ségur-le-Château of de Jardins de l'Imaginaire.",
+   "km": 79.2,
+   "min": 81
+  },
+  {
+   "n": "Mortemart",
+   "plaats": "Mortemart",
+   "info": "Plus Beaux Village",
+   "lat": 46.0417,
+   "lng": 0.9564,
+   "score": "–",
+   "w": 6,
+   "web": "https://mortemart.fr",
+   "desc": "Het enige Plus Beaux Village van de Haute-Vienne: een klein dorp met kasteelresten, kloosters en een houten markthal. Klein en snel gezien, dus combineer het met Oradour-sur-Glane (20 minuten).",
+   "km": 87.6,
+   "min": 84
+  },
+  {
+   "n": "Puy de Pauliac",
+   "plaats": "Aubazine",
+   "info": "Uitzichtpunt",
+   "lat": 45.1827,
+   "lng": 1.6835,
+   "score": "–",
+   "w": 6,
+   "desc": "Heuveltop (ruim 500 m) boven Aubazine met een panorama over de Corrèze en bij helder weer de Cantal. Korte wandeling vanaf de weg. Goed te combineren met de abdij en het Canal des Moines van Aubazine.",
+   "km": 101.2,
+   "min": 85
+  },
+  {
+   "n": "Viaduc des Rochers Noirs",
+   "plaats": "Lapleau",
+   "info": "Historisch viaduct",
+   "lat": 45.2681,
+   "lng": 2.1824,
+   "score": "–",
+   "w": 6,
+   "desc": "Oud hangviaduct van een voormalige tramlijn, hoog boven de kloof van de Luzège. Indrukwekkend bouwwerk in een wild, bebost landschap. Bekijk het vanaf de uitkijkpunten; combineer met het Château de Ventadour.",
+   "km": 80.7,
+   "min": 85
+  },
+  {
+   "n": "Les Jardins de l'Imaginaire",
+   "plaats": "Terrasson-Lavilledieu",
+   "info": "Tuinen",
+   "lat": 45.1242,
+   "lng": 1.3033,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.jardins-imaginaire.com",
+   "desc": "Moderne terrastuinen op een helling boven Terrasson, met water, kunst en een prachtig uitzicht. In de zomer rondleidingen. Ongeveer 1 uur 30 rijden; combineer met Lascaux IV.",
+   "km": 104.2,
+   "min": 85
+  },
+  {
+   "n": "Château de Montbrun",
+   "plaats": "Dournazac",
+   "info": "Kasteel",
+   "lat": 45.6361,
+   "lng": 0.8981,
+   "score": "–",
+   "w": 6,
+   "desc": "Sprookjesachtig middeleeuws kasteel met een vierkante donjon, gespiegeld in een vijver. Het is privébezit; je bekijkt het vanaf de weg en het water. Mooi fotomoment op de route langs de kastelen van Richard Leeuwenhart.",
+   "km": 77.9,
+   "min": 86
+  },
+  {
+   "n": "Turenne",
+   "plaats": "Turenne",
+   "info": "Plus Beaux Village",
+   "lat": 45.0542,
+   "lng": 1.5825,
+   "score": "–",
+   "w": 9,
+   "web": "https://www.turenne.fr",
+   "desc": "Plus Beaux Village rond een rotsheuvel met de resten van een machtig kasteel. Klim naar de Tour de César voor een weids uitzicht over de Corrèze en de Dordogne. Kinderen vinden de klim naar boven een avontuur.",
+   "km": 105.0,
+   "min": 90
+  },
+  {
+   "n": "Collonges-la-Rouge",
+   "plaats": "Collonges-la-Rouge",
+   "info": "Plus Beaux Village",
+   "lat": 45.061,
+   "lng": 1.655,
+   "score": "–",
+   "w": 9,
+   "web": "https://www.collonges-la-rouge.fr",
+   "desc": "Het beroemde 'rode dorp': alle huizen, torentjes en de kerk zijn van rode zandsteen. Een van de Plus Beaux Villages de France en een echte fotoplek. Kom vroeg in de ochtend in juli/augustus, dan is het nog rustig. Combineer met Turenne (10 minuten verderop).",
+   "km": 111.5,
+   "min": 91
+  },
+  {
+   "n": "Forteresse de Crozant",
+   "plaats": "Crozant",
+   "info": "Kasteelruïne",
+   "lat": 46.3919,
+   "lng": 1.6216,
+   "score": "–",
+   "w": 7,
+   "desc": "Imposante burchtruïne op een rotsspits boven de samenvloeiing van de Creuse en de Sédelle. Het landschap inspireerde de impressionisten. Ongeveer 1,5 uur rijden; neem stevige schoenen mee.",
+   "km": 90.3,
+   "min": 91
+  },
+  {
+   "n": "Argentat-sur-Dordogne",
+   "plaats": "Argentat-sur-Dordogne",
+   "info": "Stadje aan de rivier",
+   "lat": 45.0934,
+   "lng": 1.9376,
+   "score": "–",
+   "w": 7,
+   "desc": "Stadje aan de Dordogne met fotogenieke kades, waar vroeger platte bootjes (gabares) aanlegden. Leuk om langs het water te slenteren en een ijsje te eten. Combineer met de Tours de Merle.",
+   "km": 101.9,
+   "min": 99
+  },
+  {
+   "n": "Curemonte",
+   "plaats": "Curemonte",
+   "info": "Plus Beaux Village",
+   "lat": 44.9999,
+   "lng": 1.7409,
+   "score": "–",
+   "w": 7,
+   "desc": "Rustig Plus Beaux Village op een heuvelrug met maar liefst drie kastelen en een oude overdekte markthal. Veel minder druk dan Collonges, met prachtige uitzichten over het dal. Goed te combineren met Beaulieu-sur-Dordogne.",
+   "km": 120.0,
+   "min": 100
+  },
+  {
+   "n": "Lascaux IV",
+   "plaats": "Montignac-Lascaux",
+   "info": "Grotreplica",
+   "lat": 45.0579,
+   "lng": 1.1695,
+   "score": "–",
+   "w": 10,
+   "web": "https://lascaux.fr",
+   "desc": "Volledige replica van de beroemde prehistorische grot van Lascaux, met de beroemde schilderingen van dieren. Indrukwekkend voor jong en oud. Ongeveer 1 uur 45 rijden; reserveer je tickets in de zomer vooraf.",
+   "km": 127.0,
+   "min": 101
+  },
+  {
+   "n": "Beaulieu-sur-Dordogne",
+   "plaats": "Beaulieu-sur-Dordogne",
+   "info": "Historisch stadje",
+   "lat": 44.9783,
+   "lng": 1.8383,
+   "score": "–",
+   "w": 8,
+   "desc": "Sfeervol stadje aan de Dordogne met een romaanse abdijkerk met een beroemd timpaan en de Chapelle des Pénitents aan het water. Leuke kades om te picknicken. Goed te combineren met Curemonte of Collonges.",
+   "km": 126.2,
+   "min": 106
+  },
+  {
+   "n": "Pierres Jaumâtres",
+   "plaats": "Toulx-Sainte-Croix",
+   "info": "Granietrotsen",
+   "lat": 46.3132,
+   "lng": 2.2265,
+   "score": "–",
+   "w": 6,
+   "desc": "Een chaos van enorme granietblokken op een heuveltop, omgeven door legendes; George Sand schreef erover. Kinderen kunnen er heerlijk klauteren. Ongeveer 1,5 uur rijden, ten noorden van Aubusson.",
+   "km": 111.3,
+   "min": 106
+  },
+  {
+   "n": "Tours de Merle",
+   "plaats": "Saint-Geniez-ô-Merle",
+   "info": "Middeleeuwse ruïne",
+   "lat": 45.0637,
+   "lng": 2.0747,
+   "score": "–",
+   "w": 8,
+   "web": "https://toursdemerle.fr",
+   "desc": "Middeleeuwse torens op een rotsuitloper in een lus van de Maronne, verscholen in een bosrijk dal. In de zomer zijn er middeleeuwse activiteiten voor kinderen. Ongeveer 1 uur 50 rijden, dus een echte dagtocht.",
+   "km": 114.5,
+   "min": 111
+  },
+  {
+   "n": "Gouffre de Padirac",
+   "plaats": "Padirac",
+   "info": "Grot",
+   "lat": 44.8582,
+   "lng": 1.7501,
+   "score": "–",
+   "w": 10,
+   "web": "https://www.gouffre-de-padirac.com",
+   "desc": "Een enorme natuurlijke put waarin je ruim 100 meter afdaalt naar een ondergrondse rivier, die je deels per bootje bevaart. Spectaculair voor het hele gezin. Ongeveer 2 uur rijden; in de zomer vooraf reserveren.",
+   "km": 138.5,
+   "min": 115
+  },
+  {
+   "n": "Rocamadour",
+   "plaats": "Rocamadour",
+   "info": "Bedevaartsoord",
+   "lat": 44.8003,
+   "lng": 1.6186,
+   "score": "–",
+   "w": 9,
+   "web": "https://www.rocamadour.com",
+   "desc": "Middeleeuws bedevaartsdorp dat letterlijk tegen een steile rotswand is gebouwd, met kapellen en een kasteel bovenop. Adembenemend zicht vanaf L'Hospitalet. Ongeveer 2 uur rijden; goed te combineren met Padirac.",
+   "km": 137.8,
+   "min": 116
+  },
+  {
+   "n": "Sarlat-la-Canéda",
+   "plaats": "Sarlat-la-Canéda",
+   "info": "Middeleeuws stadje",
+   "lat": 44.8928,
+   "lng": 1.2153,
+   "score": "–",
+   "w": 8,
+   "web": "https://www.sarlat-tourisme.com",
+   "desc": "Het middeleeuwse hart van de Périgord Noir, met gele zandstenen panden en smalle steegjes. Druk in de zomer, maar erg sfeervol, vooral op marktdag. Ongeveer 2 uur rijden; combineer met Lascaux IV.",
+   "km": 136.7,
+   "min": 119
+  }
+ ],
+ "musea": [
+  {
+   "n": "Espace Paul Rebeyrolle",
+   "plaats": "Eymoutiers",
+   "info": "Moderne kunst",
+   "lat": 45.73788,
+   "lng": 1.75464,
+   "score": "4,4",
+   "w": 8,
+   "desc": "Museum op 10 minuten van Junora, gewijd aan Paul Rebeyrolle, de schilder die in Eymoutiers geboren is: enorme, rauwe doeken en sculpturen in een strak houten gebouw aan de rand van het stadje. Ook kunstliefhebbers die van ver komen rijden er speciaal voor om. Kinderen onder de 12 mogen gratis naar binnen. Ideaal voor een regenachtige middag, want je bent er zo.",
+   "km": 5.1,
+   "min": 8
+  },
+  {
+   "n": "Musée de la Résistance (maquis Guingouin)",
+   "plaats": "Peyrat-le-Château",
+   "info": "Oorlogsgeschiedenis",
+   "lat": 45.81683,
+   "lng": 1.77249,
+   "score": "–",
+   "w": 6,
+   "desc": "Klein museum over het verzet in de Limousin en het maquis van Georges Guingouin, dat juist in de bossen rond Eymoutiers en Peyrat actief was. Je ziet wapens, documenten en foto's uit de streek waar je kampeert. Vooral open in het weekend en de toegang is goedkoop (kinderen onder de 12 gratis). Bel vooraf (05 55 69 40 23), want de openingstijden wisselen.",
+   "km": 14.3,
+   "min": 18
+  },
+  {
+   "n": "La Cité des Insectes",
+   "plaats": "Nedde",
+   "info": "Insectenmuseum · tuin",
+   "lat": 45.7007,
+   "lng": 1.81692,
+   "score": "–",
+   "w": 7,
+   "web": "https://www.lacitedesinsectes.com",
+   "desc": "Insectenmuseum met vivarium, levende mierenkolonies en een natuurtuin vol libellen en vlinders, midden in het bos van Chaud bij Nedde, op een kwartier van Junora. Een echte kindertopper, geschikt vanaf ongeveer 3 jaar, met quizzen en rondleidingen. Let op: volgens de eigen site is het museum dicht tot het voorjaar van 2027 en zoekt het een nieuwe eigenaar. Kijk dus eerst op de site of het weer open is.",
+   "km": 16.5,
+   "min": 22
+  },
+  {
+   "n": "HistoRail, musée du chemin de fer",
+   "plaats": "Saint-Léonard-de-Noblat",
+   "info": "Treinmuseum",
+   "lat": 45.83376,
+   "lng": 1.49047,
+   "score": "–",
+   "w": 6,
+   "desc": "Spoorwegmuseum van vrijwilligers in een oude schoenenfabriek, met echte treinonderdelen, seinen, uniformen en grote modelspoorbanen die rijden. Treinfans van alle leeftijden kunnen er hun hart ophalen, en kinderen onder de 6 zijn gratis. De openingsdagen zijn beperkt en wisselen, dus bel vooraf (06 81 66 56 28).",
+   "km": 24.7,
+   "min": 27
+  },
+  {
+   "n": "Centre international d'art et du paysage (Île de Vassivière)",
+   "plaats": "Beaumont-du-Lac",
+   "info": "Kunst · beeldenpark",
+   "lat": 45.80202,
+   "lng": 1.86584,
+   "w": 8,
+   "web": "https://www.ciapvassiviere.org",
+   "desc": "Kunstcentrum van architect Aldo Rossi op het eiland in het meer van Vassivière, met een opvallende vuurtorenachtige toren. Binnen zijn er wisselende exposities hedendaagse kunst (ongeveer april–november), buiten loop je gratis door het beeldenbos met zo'n zestig kunstwerken. Met kinderen is vooral de wandeling over het eiland langs de beelden leuk, en je combineert het makkelijk met een stranddag aan het meer.",
+   "score": "–",
+   "km": 19.7,
+   "min": 28
+  },
+  {
+   "n": "Le Moulin du Got",
+   "plaats": "Saint-Léonard-de-Noblat",
+   "info": "Papiermolen-museum",
+   "lat": 45.85495,
+   "lng": 1.45887,
+   "score": "4,7",
+   "w": 8,
+   "desc": "De laatste werkende papiermolen van de Limousin, nu een 'levend museum' van papier en drukwerk aan de rivier de Vienne. Tijdens de rondleiding zie je hoe papier van vezels wordt geschept en hoe oude drukpersen werken. Kinderen vinden het zelf meedoen geweldig. Mooi te combineren met het middeleeuwse centrum van Saint-Léonard, op zo'n half uur van Junora.",
+   "km": 28.7,
+   "min": 34
+  },
+  {
+   "n": "Musée des arts et traditions populaires de la Haute Vézère",
+   "plaats": "Treignac",
+   "info": "Volkskundig museum",
+   "lat": 45.53685,
+   "lng": 1.79427,
+   "score": "–",
+   "w": 5,
+   "desc": "Klein volkskundig museum in een laatmiddeleeuws huis in het pittoreske Treignac. Je ziet oude meubels, gereedschap van boeren, bosarbeiders en ambachtslieden, en een wandtapijt uit het vroegere kasteel. Alleen in juli en augustus 's middags open (niet op dinsdag). Leuk als je toch naar Treignac en het meer van Les Bariousses gaat.",
+   "km": 35.0,
+   "min": 36
+  },
+  {
+   "n": "Musée du Four des Casseaux",
+   "plaats": "Limoges",
+   "info": "Porseleinoven",
+   "lat": 45.83196,
+   "lng": 1.27284,
+   "score": "4,6",
+   "w": 7,
+   "web": "https://espaceporcelaine.com",
+   "desc": "Een enorme flesvormige porseleinoven uit 1904, beschermd monument, waar je echt in kunt lopen. Je ziet hoe porselein vroeger werd gestookt, met wisselende tentoonstellingen eromheen. Kinderen zijn onder de indruk van de reusachtige oven. Op zondag dicht, en rondleidingen boek je via de site.",
+   "km": 40.9,
+   "min": 45
+  },
+  {
+   "n": "Musée des Beaux-Arts de Limoges (Palais de l'Évêché)",
+   "plaats": "Limoges",
+   "info": "Kunst · emaille",
+   "lat": 45.82802,
+   "lng": 1.26638,
+   "score": "–",
+   "w": 7,
+   "web": "https://beauxarts.limoges.fr",
+   "desc": "Museum in het 18e-eeuwse bisschoppelijk paleis naast de kathedraal, beroemd om zijn collectie emaillewerk van Limoges, van de middeleeuwen tot nu. Er zijn ook schilderijen en Egyptische oudheden, en dat laatste vinden kinderen vaak het leukst. Na afloop wandel je zo de botanische tuinen van het Évêché in, met uitzicht over de Vienne.",
+   "km": 40.1,
+   "min": 46
+  },
+  {
+   "n": "Musée de la Résistance de Limoges",
+   "plaats": "Limoges",
+   "info": "Oorlogsgeschiedenis",
+   "lat": 45.8301,
+   "lng": 1.26574,
+   "score": "4,4",
+   "w": 7,
+   "desc": "Museum over verzet en deportatie in de Haute-Vienne, in een oud klooster in de wijk bij de kathedraal. Het verhaal loopt in tien delen vanaf 1939, met bijna 800 voorwerpen. Goed als voorbereiding op of aanvulling bij Oradour-sur-Glane. Het meest geschikt voor kinderen vanaf ongeveer 10 jaar.",
+   "km": 41.5,
+   "min": 46
+  },
+  {
+   "n": "Musée des Compagnons du Tour de France (Cité des Métiers et des Arts)",
+   "plaats": "Limoges",
+   "info": "Ambachtsmuseum",
+   "lat": 45.82907,
+   "lng": 1.26766,
+   "score": "4,1",
+   "w": 5,
+   "desc": "Collectie meesterwerken van de Compagnons du Tour de France en Meilleurs Ouvriers de France: superfijne maquettes van trappen, daken en meubels. Je vindt het bij de tuinen van het Évêché. Leuk voor wie van vakmanschap houdt. Volgens bezoekers is het soms onverwacht dicht, dus check de tijden vooraf.",
+   "km": 41.5,
+   "min": 46
+  },
+  {
+   "n": "Aquarium du Limousin",
+   "plaats": "Limoges",
+   "info": "Aquarium",
+   "lat": 45.82747,
+   "lng": 1.25992,
+   "score": "4,5",
+   "w": 7,
+   "desc": "Aquarium in oude ondergrondse waterreservoirs midden in Limoges, met ruim 300 soorten vissen en andere waterdieren. Het is ook een opvang voor achtergelaten dieren. Niet groot, maar goed ingericht en erg geschikt voor jonge kinderen. Fijn als uitje bij slecht weer, en makkelijk te combineren met de musea in de stad.",
+   "km": 40.2,
+   "min": 46
+  },
+  {
+   "n": "Maison traditionnelle de la Boucherie",
+   "plaats": "Limoges",
+   "info": "Volkskundig museum",
+   "lat": 45.82878,
+   "lng": 1.25758,
+   "score": "4,4",
+   "w": 6,
+   "desc": "Klein huismuseum in de middeleeuwse slagersstraat van Limoges. Het laat zien hoe slagersfamilies hier woonden en werkten: slachten en verkopen beneden, wonen boven. De korte rondleidingen (30–45 minuten, kleine groepjes) zijn er alleen in juli en augustus, dinsdag t/m zaterdag 's middags. Kort, gratis en leuk te combineren met een wandeling door het oude centrum.",
+   "km": 40.6,
+   "min": 47
+  },
+  {
+   "n": "Musée national Adrien Dubouché",
+   "plaats": "Limoges",
+   "info": "Porseleinmuseum",
+   "lat": 45.83265,
+   "lng": 1.25293,
+   "score": "4,6",
+   "w": 9,
+   "web": "https://www.musee-adriendubouche.fr",
+   "desc": "Nationaal keramiek- en porseleinmuseum met meer dan 12.000 stukken. Hier zie je waarom Limoges wereldberoemd is om zijn porselein, van Chinese stukken tot hedendaags design. Het museum heeft een gratis app en een speurtocht (Tèrra Aventura) waarmee kinderen spelenderwijs door de zalen gaan. Reken op een halve dag.",
+   "km": 41.0,
+   "min": 48
+  },
+  {
+   "n": "Manufacture Bernardaud",
+   "plaats": "Limoges",
+   "info": "Porseleinfabriek",
+   "lat": 45.83488,
+   "lng": 1.24528,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.bernardaud.com",
+   "desc": "Rondleiding door de historische ateliers van porseleinhuis Bernardaud, opgericht in 1863: je volgt alle stappen van ruwe klei tot beschilderd servies. Daarna zie je de hedendaagse kunst van de Fondation Bernardaud. Alleen op afspraak (ongeveer 75 minuten, ook in het Engels). In de zomer zijn er vaste rondleidingen. Voor oudere kinderen interessant, voor kleintjes wat lang.",
+   "km": 41.7,
+   "min": 50
+  },
+  {
+   "n": "Centre d'art contemporain – Abbaye Saint-André",
+   "plaats": "Meymac",
+   "info": "Hedendaagse kunst",
+   "lat": 45.53493,
+   "lng": 2.14776,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.cacmeymac.fr",
+   "desc": "Gerenommeerd centrum voor hedendaagse kunst in een oude benedictijnenabdij in het mooie stadje Meymac, aan de rand van het plateau van Millevaches. Er zijn wisselende tentoonstellingen van bekende en jonge kunstenaars. Meestal 's middags open van dinsdag tot zondag. Combineer het met de uitkijktoren op de Mont Bessou vlakbij.",
+   "km": 52.8,
+   "min": 52
+  },
+  {
+   "n": "Ateliers Pinton",
+   "plaats": "Felletin",
+   "info": "Tapijtweverij",
+   "lat": 45.88223,
+   "lng": 2.17141,
+   "score": "–",
+   "w": 6,
+   "desc": "Familiebedrijf sinds 1867, waar nog steeds wandtapijten en tapijten met de hand worden geweven. Tijdens de rondleiding zie je alle stappen, van ontwerp en kleurkeuze tot de wevers aan het werk. Alleen met rondleiding op afspraak, via het toeristenbureau van Felletin (05 55 66 54 60). Echt een kijkje achter de schermen.",
+   "km": 52.6,
+   "min": 55
+  },
+  {
+   "n": "Musée du Président Jacques Chirac",
+   "plaats": "Sarran",
+   "info": "Geschenkenmuseum",
+   "lat": 45.40796,
+   "lng": 1.93984,
+   "score": "4,6",
+   "w": 7,
+   "web": "https://www.museepresidentjchirac.fr",
+   "desc": "Museum in het dorp van oud-president Chirac met zo'n 5.000 diplomatieke geschenken die hij tussen 1995 en 2007 kreeg, van Afrikaanse maskers tot Aziatische kunst. Het gebouw is ontworpen door Wilmotte. Kinderen kijken hun ogen uit naar alle exotische voorwerpen. Let op: het museum is volgens de eigen site nu dicht en gaat in het voorjaar van 2027 weer open. Daarna is het van dinsdag tot en met zondag open.",
+   "km": 59.4,
+   "min": 58
+  },
+  {
+   "n": "Cité internationale de la tapisserie",
+   "plaats": "Aubusson",
+   "info": "Wandtapijtmuseum",
+   "lat": 45.9541,
+   "lng": 2.16642,
+   "score": "4,6",
+   "w": 9,
+   "web": "https://www.cite-tapisserie.fr",
+   "desc": "Hét museum van het wandtapijt van Aubusson (UNESCO-erfgoed), met zes eeuwen tapisserie en levende weefateliers. In 2026 loopt er een tentoonstelling met wandtapijten naar de werelden van Hayao Miyazaki (Studio Ghibli), en die is ook voor kinderen een feest. Dagelijks open behalve dinsdag. Je kunt rondleidingen boeken.",
+   "km": 58.1,
+   "min": 59
+  },
+  {
+   "n": "Maison du Tapissier",
+   "plaats": "Aubusson",
+   "info": "Wevershuis",
+   "lat": 45.95728,
+   "lng": 2.17082,
+   "score": "–",
+   "w": 6,
+   "desc": "Een 16e-eeuws huis naast het toeristenbureau met een nagebouwd weefatelier, het kantoor van de tapijthandelaar en de werkplaats van de ontwerper. Vaak geeft een wever uitleg aan het getouw. Onder de 18 jaar is de toegang gratis. Een mooie, korte aanvulling op de Cité de la tapisserie.",
+   "km": 58.9,
+   "min": 60
+  },
+  {
+   "n": "Atelier-musée des cartons de tapisserie",
+   "plaats": "Aubusson",
+   "info": "Wandtapijtatelier",
+   "lat": 45.9575,
+   "lng": 2.16679,
+   "score": "4,6",
+   "w": 6,
+   "desc": "Klein atelier-museum bij de Pont de la Terrade aan de Creuse, met een unieke verzameling 'cartons': de beschilderde ontwerpen op ware grootte die wevers onder het getouw leggen. Ook zie je een nagebouwd weefatelier en een restauratiewerkplaats. Alleen met rondleiding (ongeveer 1 uur en 15 minuten). Vooral voor geïnteresseerde ouders en oudere kinderen.",
+   "km": 58.2,
+   "min": 60
+  },
+  {
+   "n": "Centre de la mémoire d'Oradour-sur-Glane",
+   "plaats": "Oradour-sur-Glane",
+   "info": "Oorlogsmonument",
+   "lat": 45.92908,
+   "lng": 1.03544,
+   "score": "4,7",
+   "w": 10,
+   "desc": "Herinneringscentrum bij het martelaarsdorp Oradour-sur-Glane, waar de SS op 10 juni 1944 bijna alle inwoners vermoordde. Het centrum legt uit wat er gebeurde. Daarna loop je door de ruïnes van het dorp, die precies zo zijn gelaten. Indrukwekkend en aangrijpend. Beter voor kinderen vanaf ongeveer 10 jaar, en bereid ze voor. Reken op een halve dag.",
+   "km": 65.5,
+   "min": 69
+  },
+  {
+   "n": "Musée du Pays d'Ussel",
+   "plaats": "Ussel",
+   "info": "Streekmuseum",
+   "lat": 45.54696,
+   "lng": 2.30749,
+   "score": "–",
+   "w": 5,
+   "desc": "Streekmuseum (label Musée de France) over het leven op het plateau, met ambachten, klederdracht en een oude lithografische drukkerij. Er zijn regelmatig gezinsactiviteiten zoals speurtochten. Van eind mei tot eind september open van dinsdag tot zaterdag, 's middags.",
+   "km": 69.6,
+   "min": 70
+  },
+  {
+   "n": "Cité de l'accordéon et des patrimoines",
+   "plaats": "Tulle",
+   "info": "Muziek- en erfgoedmuseum",
+   "lat": 45.27061,
+   "lng": 1.7694,
+   "score": "–",
+   "w": 7,
+   "web": "https://citedelaccordeon.com",
+   "desc": "Nieuw museum (2024) in Tulle, de stad van de accordeon. Er zijn drie vaste routes: over de accordeon (met veel muziek en interactieve schermen), over de beroemde kant van Tulle en over de oude wapenfabriek. Op de site staat een aparte familieroute ('Je viens en famille'), en er zijn kinderworkshops. Van half juni tot eind september open van 10 tot 18 uur.",
+   "km": 71.9,
+   "min": 72
+  },
+  {
+   "n": "Musée Edmond Michelet",
+   "plaats": "Brive-la-Gaillarde",
+   "info": "Oorlogsgeschiedenis",
+   "lat": 45.15622,
+   "lng": 1.52782,
+   "score": "4,6",
+   "w": 5,
+   "desc": "Gratis museum in het huis van verzetsstrijder en minister Edmond Michelet, over verzet en deportatie tijdens de Tweede Wereldoorlog, met regelmatig tijdelijke tentoonstellingen. Er zijn audiogidsen in het Frans en Engels, en een bezoek duurt ongeveer een uur. Meer iets voor tieners en volwassenen.",
+   "km": 89.8,
+   "min": 75
+  },
+  {
+   "n": "Musée Labenche",
+   "plaats": "Brive-la-Gaillarde",
+   "info": "Kunst & geschiedenis",
+   "lat": 45.15836,
+   "lng": 1.53542,
+   "score": "4,5",
+   "w": 6,
+   "desc": "Kunst- en geschiedenismuseum in een renaissancepaleis in Brive, met archeologie uit de streek, een uitzonderlijke collectie Engelse wandtapijten uit de 17e eeuw en een piano van Debussy. De toegang is niet duur (ongeveer € 5,50). Een goede stop als je een dag naar Brive en de Corrèze-vallei gaat.",
+   "km": 90.2,
+   "min": 76
+  },
+  {
+   "n": "Musée départemental de la Résistance Henri Queuille",
+   "plaats": "Neuvic",
+   "info": "Oorlogsgeschiedenis",
+   "lat": 45.38189,
+   "lng": 2.27157,
+   "score": "4,6",
+   "w": 5,
+   "desc": "Museum in het familiehuis van oud-premier Henri Queuille, over het verzet in de Haute-Corrèze: ondergrondse pers, sabotage en de bevrijdingsgevechten. Beneden gaat het over het leven van Queuille zelf. In het hoogseizoen dagelijks open. Klein en degelijk, en goed te combineren met het meer van Neuvic.",
+   "km": 79.1,
+   "min": 78
+  },
+  {
+   "n": "Musée d'art contemporain de la Haute-Vienne – Château de Rochechouart",
+   "plaats": "Rochechouart",
+   "info": "Kunst · kasteel",
+   "lat": 45.82132,
+   "lng": 0.81933,
+   "score": "–",
+   "w": 7,
+   "web": "https://musee-rochechouart.com",
+   "desc": "Hedendaagse kunst in een middeleeuws kasteel op een rots, met 16e-eeuwse fresco's (onder meer de Herculesgalerij) en een collectie van meer dan 700 kunstwerken. De combinatie van een echt kasteel en moderne kunst werkt ook voor kinderen. Van maart tot half december open van woensdag tot zondag. Op ongeveer 1 uur en 20 minuten van Junora.",
+   "km": 86.1,
+   "min": 87
+  },
+  {
+   "n": "Espace Météorite Paul Pellas",
+   "plaats": "Rochechouart",
+   "info": "Meteorietmuseum",
+   "lat": 45.82308,
+   "lng": 0.82025,
+   "score": "–",
+   "w": 6,
+   "desc": "Klein bezoekerscentrum van het natuurreservaat rond de meteorietkrater van Rochechouart: zo'n 200 miljoen jaar geleden sloeg hier een meteoriet een krater van ruim 20 km. Je ziet maquettes en ongeveer 300 gesteenten van de inslag, en er is uitleg over het zonnestelsel. Ideaal voor ruimtefans en goed te combineren met het kasteel ernaast.",
+   "km": 85.9,
+   "min": 87
+  }
+ ],
+ "actief": [
+  {
+   "n": "Clairon – natuuranimatie & boomklimmen",
+   "plaats": "Eymoutiers",
+   "info": "Boomklimmen",
+   "lat": 45.73868,
+   "lng": 1.74215,
+   "score": "–",
+   "w": 6,
+   "desc": "In en rond Eymoutiers begeleidt Clairon natuuractiviteiten en boomklimmen met touwen: je klimt veilig de kruin van een grote boom in. Een rustiger, natuurlijker alternatief voor een klimpark, ook leuk voor jongere kinderen. Op afspraak.",
+   "km": 4.0,
+   "min": 6
+  },
+  {
+   "n": "Pumptrack Eymoutiers",
+   "plaats": "Eymoutiers",
+   "info": "Pumptrack",
+   "lat": 45.73971,
+   "lng": 1.73682,
+   "score": "–",
+   "w": 5,
+   "desc": "Gratis pumptrack aan de Promenade des Sports in Eymoutiers, voor fiets, step of skateboard. Handig voor een uurtje uitrazen tussen de boodschappen in het stadje door. Vrij toegankelijk; neem een helm mee.",
+   "km": 4.0,
+   "min": 6
+  },
+  {
+   "n": "Tèrra Aventura: L’histoire des Pelauds",
+   "plaats": "Eymoutiers",
+   "info": "Terra Aventura",
+   "lat": 45.73904,
+   "lng": 1.74159,
+   "score": "–",
+   "w": 7,
+   "web": "https://www.terra-aventura.fr/caches/lhistoire-pelauds",
+   "desc": "Korte Tèrra Aventura-speurtocht van 2 km door het oude centrum van Eymoutiers over de geschiedenis van de 'Pelauds' (de leerlooiers van het stadje). Makkelijk en goed te doen met jonge kinderen; reken op 1–2 uur. Download vooraf de gratis app.",
+   "km": 3.9,
+   "min": 6
+  },
+  {
+   "n": "Véloroute Rempnat › Bujaleuf (via Eymoutiers)",
+   "plaats": "Eymoutiers",
+   "info": "Fietsroute",
+   "lat": 45.7395,
+   "lng": 1.7424,
+   "score": "–",
+   "w": 6,
+   "web": "https://af3v.org/les-voies-vertes/voies/1263-veloroute-rempnat-bujaleuf",
+   "desc": "Bewegwijzerde fietsroute van 37,6 km over gedeelde asfaltwegen, die dwars door Eymoutiers loopt, dus vanaf Junora makkelijk op te pakken. Richting Rempnat klim je regelmatig met 4–5%; terug richting Bujaleuf gaat het makkelijker. Tussen Eymoutiers en Nedde is het wat drukker.",
+   "km": 4.0,
+   "min": 6
+  },
+  {
+   "n": "Tèrra Aventura: L'art contemporain à Eymoutiers",
+   "plaats": "Eymoutiers",
+   "info": "Terra Aventura",
+   "lat": 45.74385,
+   "lng": 1.73859,
+   "score": "–",
+   "w": 7,
+   "web": "https://www.terra-aventura.fr/caches/lart-contemporain-eymoutiers",
+   "desc": "Geocaching-speurtocht van 5 km door Eymoutiers langs hedendaagse kunst (thema 'arts plastiques'). Je volgt met de gratis Tèrra Aventura-app de raadsels van de Poï'z en vindt aan het eind een schat met verzamelbadge. Op 3 km van Junora, dus ideaal voor een eerste kennismaking.",
+   "km": 4.6,
+   "min": 7
+  },
+  {
+   "n": "Canoë Kayak Eymoutiers (base Pré Lannaud)",
+   "plaats": "Eymoutiers",
+   "info": "Kano · Vienne",
+   "lat": 45.73885,
+   "lng": 1.74702,
+   "score": "–",
+   "w": 8,
+   "web": "https://ckeymoutiers.fr/",
+   "desc": "De kanoclub van Eymoutiers, op een paar minuten van Junora, verhuurt kano's en kajaks en begeleidt afdalingen over de wilde, ongerepte bovenloop van de Vienne. Ideaal voor een eerste gezinstocht op rivierwater. Reserveer in juli–augustus vooraf.",
+   "km": 4.8,
+   "min": 8
+  },
+  {
+   "n": "Ferme des Abeilles – centre équestre",
+   "plaats": "Eymoutiers",
+   "info": "Paardrijden",
+   "lat": 45.72563,
+   "lng": 1.72941,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.fermedesabeilles.com",
+   "desc": "Ruitercentrum op Le Mas Neuf, vlak bij Junora, gespecialiseerd in buitenritten en meerdaagse tochten (onder meer naar Vassivière en de meren van Millevaches) en stages in endurance en TREC. Vooral geschikt voor kinderen en ouders die al kunnen rijden. Programma van februari tot november.",
+   "km": 5.7,
+   "min": 10
+  },
+  {
+   "n": "Tèrra Aventura: Mystères à Neuvic en tiers",
+   "plaats": "Neuvic-Entier",
+   "info": "Terra Aventura",
+   "lat": 45.72361,
+   "lng": 1.61139,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.terra-aventura.fr/caches/mysteres-neuvic-en-tiers",
+   "desc": "Tèrra Aventura-wandeling van 6 km bij Neuvic-Entier met het thema 'aan het water'. Rustig en niet moeilijk, met raadsels onderweg die de kinderen bezighouden. Reken op ongeveer 2 uur.",
+   "km": 8.6,
+   "min": 10
+  },
+  {
+   "n": "Tèrra Aventura: Sur la route des chevaliers de Malte",
+   "plaats": "Sainte-Anne-Saint-Priest",
+   "info": "Terra Aventura",
+   "lat": 45.70862,
+   "lng": 1.6863,
+   "score": "–",
+   "w": 7,
+   "web": "https://www.terra-aventura.fr/caches/sur-la-route-des-chevaliers-de-malte",
+   "desc": "Speurtocht van 6 km rond Sainte-Anne-Saint-Priest met een middeleeuws thema: de ridders van Malta. Op een paar kilometer van Junora en met lage moeilijkheid, dus prima voor gezinnen. Reken op 2–3 uur.",
+   "km": 6.7,
+   "min": 12
+  },
+  {
+   "n": "Tèrra Aventura: Mémoire des Justes",
+   "plaats": "Châteauneuf-la-Forêt",
+   "info": "Terra Aventura",
+   "lat": 45.70952,
+   "lng": 1.59735,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.terra-aventura.fr/caches/memoire-des-justes",
+   "desc": "Vlakke speurtocht van 8 km rond Châteauneuf-la-Forêt over de 'Justes', mensen die in de oorlog Joodse onderduikers redden. Makkelijk terrein (1/5), dus ook met kleinere kinderen of een kinderwagen-achtig tempo te doen.",
+   "km": 11.5,
+   "min": 14
+  },
+  {
+   "n": "Tèrra Aventura: Recherche cache tout confort",
+   "plaats": "Nedde",
+   "info": "Terra Aventura",
+   "lat": 45.71957,
+   "lng": 1.83032,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.terra-aventura.fr/caches/recherche-cache-tout-confort",
+   "desc": "Korte en makkelijke speurtocht (2,5 km) in Nedde over lokaal vakmanschap. Vlak en kort, dus ook leuk met kleine kinderen. Combineer het met een stop in het dorpje aan de Vienne.",
+   "km": 13.4,
+   "min": 17
+  },
+  {
+   "n": "Écuries de Lintignat",
+   "plaats": "Peyrat-le-Château",
+   "info": "Manege",
+   "lat": 45.81344,
+   "lng": 1.80284,
+   "score": "–",
+   "w": 5,
+   "desc": "Kleinschalige paardenstal en rijschool bij Lintignat, aan de route du Genévrier tussen Eymoutiers en Peyrat-le-Château. Handig dichtbij als je kinderen een les of ritje willen. Neem vooraf contact op voor het aanbod.",
+   "km": 16.7,
+   "min": 21
+  },
+  {
+   "n": "Ski Club de Vassivière",
+   "plaats": "Beaumont-du-Lac",
+   "info": "Waterskiën",
+   "lat": 45.78633,
+   "lng": 1.86755,
+   "score": "–",
+   "w": 7,
+   "web": "https://skiclubvassiviere.fr",
+   "desc": "Waterski-school bij Pierrefitte aan het Lac de Vassivière, voor beginners tot gevorderden, met losse lessen of stages. Ook wakeboard en tubing achter de boot zijn op het meer toegestaan. Alleen geopend in juli en augustus; bel of mail vooraf.",
+   "km": 18.1,
+   "min": 22
+  },
+  {
+   "n": "Tour du lac de Vassivière – Sentier de rives",
+   "plaats": "Beaumont-du-Lac / Royère-de-Vassivière",
+   "info": "Meerrondje",
+   "lat": 45.7921,
+   "lng": 1.86281,
+   "score": "–",
+   "w": 9,
+   "web": "https://en.visitlimousin.com/discover-en/sensory-walks/let-us-guide-you/all-walks-and-hikes-in-haute-vienne/tour-du-lac-de-vassiviere-sentier-de-rives-beaumont-du-lac-en-4137436/",
+   "desc": "Bewegwijzerd pad van circa 30 km helemaal rond het Lac de Vassivière, te voet of met de mountainbike. Je hoeft niet alles te doen: kies een stuk, bijvoorbeeld bij Auphelle of het schiereiland van Chassagnas. Aan de noordkant technischer voor fietsers; in de zomer kan het druk zijn.",
+   "km": 18.7,
+   "min": 23
+  },
+  {
+   "n": "GR 440 – Grand Tour de la Montagne Limousine",
+   "plaats": "La Villedieu (Plateau de Millevaches)",
+   "info": "Langeafstandspad",
+   "lat": 45.73366,
+   "lng": 1.88729,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.cirkwi.com/en/circuit/577310-gr-r-440-grand-tour-de-la-montagne-limousine",
+   "desc": "Rondgaande GR van circa 190 km over het Plateau de Millevaches en de Monédières, langs o.a. Treignac, Meymac en Peyrelevade. Voor een gezin is een dagetappe of een stukje van een paar uur ideaal. Pin bij het startpunt van de beschrijving in La Villedieu, zo'n 15 km van Junora.",
+   "km": 19.6,
+   "min": 23
+  },
+  {
+   "n": "Mille Nautique – bootverhuur Auphelle",
+   "plaats": "Peyrat-le-Château",
+   "info": "Bootverhuur",
+   "lat": 45.80628,
+   "lng": 1.84319,
+   "score": "–",
+   "w": 6,
+   "web": "https://mille-nautique.fr/",
+   "desc": "Watersportzaak aan de Route du Barrage in Auphelle die boten verhuurt (en verkoopt en onderhoudt). Met een gehuurd bootje verken je in een middag de baaien en eilandjes van het Lac de Vassivière. Check vooraf of een vaarbewijs nodig is voor het gekozen type boot.",
+   "km": 20.7,
+   "min": 24
+  },
+  {
+   "n": "Tèrra Aventura: Le chemin des poètes",
+   "plaats": "Auphelle",
+   "info": "Terra Aventura",
+   "lat": 45.79502,
+   "lng": 1.84175,
+   "score": "–",
+   "w": 8,
+   "web": "https://www.terra-aventura.fr/caches/le-chemin-des-poetes",
+   "desc": "Speurtocht van 5 km bij Auphelle aan het Lac de Vassivière, start bij de Pierre sculptée, zo'n 1 km van Auphelle richting Beaumont-du-Lac. Je loopt langs kunst en poëzie in het landschap aan het meer. Goed te combineren met een zwemmiddag aan het strand van Auphelle.",
+   "km": 20.0,
+   "min": 24
+  },
+  {
+   "n": "Véloroute V93 Lac de Vassivière › Saint-Léonard-de-Noblat",
+   "plaats": "Peyrat-le-Château (Auphelle)",
+   "info": "Fietsroute",
+   "lat": 45.80493,
+   "lng": 1.84191,
+   "score": "–",
+   "w": 6,
+   "web": "https://af3v.org/les-voies-vertes/voies/1054-v93-lac-de-vassiviere-auphelle-a-saint-leonard-de-noblat",
+   "desc": "Fietsroute van 44 km over rustige asfaltwegen, van Auphelle aan het meer via Peyrat-le-Château en de dalen van de Maulde en Vienne naar Saint-Léonard-de-Noblat. In deze richting vrij makkelijk, met één klim van ongeveer 5 km. In de zomer is het tussen Vassivière en Peyrat drukker.",
+   "km": 20.5,
+   "min": 24
+  },
+  {
+   "n": "Trot'z Bike – e-bike- en MTB-verhuur Vassivière",
+   "plaats": "Peyrat-le-Château",
+   "info": "E-bikeverhuur",
+   "lat": 45.80521,
+   "lng": 1.84292,
+   "score": "–",
+   "w": 7,
+   "web": "https://location.trotz-bike.shop/",
+   "desc": "Verhuur van elektrische mountainbikes, VTC's en gewone fietsen aan het Lac de Vassivière, tegenover camping Paradis les Deux Îles. Per dag of halve dag; online reserveren. Met een e-bike is het rondje om het meer ook voor minder sportieve ouders goed te doen.",
+   "km": 20.6,
+   "min": 24
+  },
+  {
+   "n": "CKE Vassivière – mountainbikeverhuur Auphelle",
+   "plaats": "Peyrat-le-Château (Auphelle)",
+   "info": "Fietsverhuur",
+   "lat": 45.80493,
+   "lng": 1.84191,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.ckeymoutiers.fr/",
+   "desc": "De kanoclub van Eymoutiers verhuurt ook mountainbikes. In juli en augustus dagelijks vanaf het strand van Auphelle, daarbuiten via het toeristenbureau. Handig startpunt voor de Sentier de rives rond het meer.",
+   "km": 20.5,
+   "min": 24
+  },
+  {
+   "n": "Location canoë, paddle, kayak Auphelle (CKE)",
+   "plaats": "Peyrat-le-Château",
+   "info": "Kano & SUP",
+   "lat": 45.80439,
+   "lng": 1.846,
+   "score": "–",
+   "w": 7,
+   "web": "https://ckeymoutiers.fr/",
+   "desc": "Verhuurpunt van de kanoclub van Eymoutiers aan het strand van Auphelle op het Lac de Vassivière. Je huurt hier per uur een kano, kajak of supboard en peddelt zelf langs de eilandjes. In het seizoen dagelijks open van 10 tot 18 uur.",
+   "km": 20.8,
+   "min": 25
+  },
+  {
+   "n": "Elek Trop Choc – elektrische bootjes",
+   "plaats": "Royère-de-Vassivière",
+   "info": "Elektrische boten",
+   "lat": 45.79023,
+   "lng": 1.89759,
+   "score": "–",
+   "w": 7,
+   "desc": "Sinds 2025 verhuurt Elek Trop Choc aan het strand van Vauveix stille, elektrische waterspeeltjes: kinderjetjes (vanaf 5 jaar zelf varen), waterfietsen, bootjes en de Manta5-'waterfiets op een foil'. Geen benzinelucht, wel veel plezier op het meer. Zomerseizoen.",
+   "km": 21.0,
+   "min": 25
+  },
+  {
+   "n": "Vassiviera – avonturenspel 'Le Barrage'",
+   "plaats": "Peyrat-le-Château",
+   "info": "Avonturenspel",
+   "lat": 45.807,
+   "lng": 1.84572,
+   "score": "–",
+   "w": 8,
+   "web": "https://vassiviera.fr",
+   "desc": "Bij de stuwdam van Vassivière speel je 'Le Barrage': een meeslepend spel met water, mist en geluid dat zich omschrijft als 'een escape game die er geen is'. Vassiviera organiseert ook schattenjachten per kano naar de eilanden, dambezoeken en boomklimmen (vanaf 6 jaar). Met bar-restaurant ter plekke.",
+   "km": 21.0,
+   "min": 25
+  },
+  {
+   "n": "L'île aux serpents – schattenjacht per kano",
+   "plaats": "Peyrat-le-Château",
+   "info": "Kano-schattenjacht",
+   "lat": 45.8042,
+   "lng": 1.8463,
+   "score": "–",
+   "w": 7,
+   "web": "https://vassiviera.fr/lile-aux-serpents/",
+   "desc": "Schattenjacht van Vassiviera: je peddelt vanaf het strand van Auphelle naar het 'slangeneiland' en volgt daar een schatkaart. Duurt ongeveer 1,5 tot 2 uur en is perfect voor gezinnen met kinderen die al een beetje kunnen peddelen. Boeken via Vassiviera.",
+   "km": 20.8,
+   "min": 25
+  },
+  {
+   "n": "Lac de Sainte-Hélène",
+   "plaats": "Bujaleuf",
+   "info": "Vissen & zwemmen",
+   "lat": 45.80499,
+   "lng": 1.63396,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.bujaleuf.fr",
+   "desc": "Meer bij Bujaleuf aan de Maulde, met strand en een gezinsvisparcours; er is zelfs een speciaal traject voor nachtelijke karpervisserij. Rustig alternatief voor Vassivière op een kwartiertje rijden. Viskaart nodig (dagkaart via cartedepeche.fr).",
+   "km": 22.3,
+   "min": 25
+  },
+  {
+   "n": "Tèrra Aventura: La bataille du Mont Gargan",
+   "plaats": "Saint-Gilles-les-Forêts",
+   "info": "Terra Aventura",
+   "lat": 45.62855,
+   "lng": 1.66545,
+   "score": "–",
+   "w": 8,
+   "web": "https://www.terra-aventura.fr/caches/bataille-du-mont-gargan",
+   "desc": "Speurtocht van 5 km over de verzetsstrijd van juli 1944 op de Mont Gargan. Er wordt flink geklommen (terrein 3/5), maar boven heb je een prachtig uitzicht vanaf de kapel. Mooi om geschiedenis en wandelen te combineren met oudere kinderen.",
+   "km": 23.2,
+   "min": 25
+  },
+  {
+   "n": "Tèrra Aventura: Le dragon de la Maulde",
+   "plaats": "Bujaleuf",
+   "info": "Terra Aventura",
+   "lat": 45.80473,
+   "lng": 1.63498,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.terra-aventura.fr/caches/dragon-de-maulde",
+   "desc": "Nachtelijke speurtocht (thema 'nocturne') van 3 km in Bujaleuf aan de Maulde, op zoek naar een draak. Hoogste puzzelmoeilijkheid (5/5), dus vooral voor gezinnen met oudere kinderen. Neem zaklampen mee en check in de app wanneer je hem moet lopen.",
+   "km": 22.3,
+   "min": 25
+  },
+  {
+   "n": "Club Nautique de Vassivière – Port Crozat",
+   "plaats": "Peyrat-le-Château",
+   "info": "Zeilclub",
+   "lat": 45.79959,
+   "lng": 1.84423,
+   "score": "–",
+   "w": 5,
+   "web": "https://www.cnvassiviere.fr",
+   "desc": "Historische zeilclub (de eerste binnenwaterbasis van Frankrijk voor sportzeilen) met een eigen haven bij Auphelle. De club organiseert lessen, stages en regatta's van het voorjaar tot de herfst. Vooral interessant als je kinderen al wat willen leren zeilen.",
+   "km": 21.3,
+   "min": 26
+  },
+  {
+   "n": "La Pêche à Vassivière",
+   "plaats": "Peyrat-le-Château",
+   "info": "Vissen",
+   "lat": 45.80172,
+   "lng": 1.8523,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.lelacdevassiviere.com",
+   "desc": "Het Lac de Vassivière (1000 ha) is een toproofvisplek voor snoek, baars en snoekbaars, en vissen mag er het hele jaar. Een dag- of kinderkaart haal je bij het toeristenbureau of via cartedepeche.fr. Bij Nergout ligt een speciaal gezinsvisparcours.",
+   "km": 21.2,
+   "min": 26
+  },
+  {
+   "n": "Parc d'Arbre en Arbre Vassivière",
+   "plaats": "Faux-la-Montagne",
+   "info": "Klimbos",
+   "lat": 45.79257,
+   "lng": 1.91084,
+   "score": "–",
+   "w": 8,
+   "desc": "Klimbos bij Broussas aan het Lac de Vassivière met zo'n 100 hindernissen in 8 parcours: apenbruggen, tyrolienes, Tarzan-lianen en netten. Er is een apart kinderparcours vanaf 4 jaar; junior- en volwassenenparcours vragen een armreikwijdte van 1,80 m. Prijzen en openingstijden even checken via hun Facebookpagina.",
+   "km": 23.0,
+   "min": 27
+  },
+  {
+   "n": "Disc golf – Arboretum de Chamberet",
+   "plaats": "Chamberet",
+   "info": "Disc golf",
+   "lat": 45.58961,
+   "lng": 1.72323,
+   "score": "–",
+   "w": 5,
+   "desc": "Discgolfbaan met 9 holes in het arboretum van Chamberet, ongeveer 2,9 km lang en goed voor zo'n uur spelen. Mooie mix van wandelen en frisbee-gooien tussen bijzondere bomen. Neem eigen discs mee.",
+   "km": 25.7,
+   "min": 27
+  },
+  {
+   "n": "Tèrra Aventura: Vassivière, l'île de rêves",
+   "plaats": "Île de Vassivière / Beaumont-du-Lac",
+   "info": "Terra Aventura",
+   "lat": 45.80169,
+   "lng": 1.86609,
+   "score": "–",
+   "w": 9,
+   "web": "https://www.terra-aventura.fr/caches/vassiviere-lile-de-reves",
+   "desc": "Speurtocht van 4,5 km op het autovrije Île de Vassivière, met kunst, bos en uitzicht over het meer. Je bereikt het eiland te voet over de brug vanaf Beaumont-du-Lac. Een van de leukste parcours in de buurt; combineer met de beeldentuin en een duik in het meer.",
+   "km": 19.7,
+   "min": 27
+  },
+  {
+   "n": "Tèrra Aventura: Panique dans l'arboretum !",
+   "plaats": "Chamberet",
+   "info": "Terra Aventura",
+   "lat": 45.58975,
+   "lng": 1.7233,
+   "score": "–",
+   "w": 7,
+   "web": "https://www.terra-aventura.fr/caches/panique-dans-larboretum",
+   "desc": "Korte speurtocht (2,5 km) in het arboretum bij het meertje van Chamberet, over bosbouw en bomen. Vlak en makkelijk; bij het startpunt liggen ook een mini-boerderij, picknicktafels en speeltoestellen. Ideaal met kleine kinderen.",
+   "km": 25.8,
+   "min": 27
+  },
+  {
+   "n": "Pumptrack de Saint-Léonard-de-Noblat",
+   "plaats": "Saint-Léonard-de-Noblat",
+   "info": "Pumptrack",
+   "lat": 45.82995,
+   "lng": 1.49418,
+   "score": "–",
+   "w": 5,
+   "web": "https://www.ville-saint-leonard.fr/",
+   "desc": "Pumptrack naast het skatepark en het waterrecreatiecomplex Aqua'Noblat in Saint-Léonard-de-Noblat. Vrij toegankelijk voor fietsen, steps en skates. Goed te combineren met een bezoek aan het middeleeuwse stadje.",
+   "km": 24.6,
+   "min": 28
+  },
+  {
+   "n": "Cascade des Jarrauds",
+   "plaats": "Saint-Martin-Château",
+   "info": "Waterval",
+   "lat": 45.86158,
+   "lng": 1.79881,
+   "score": "–",
+   "w": 7,
+   "desc": "Mooie waterval op de Maulde, een paar kilometer van het Lac de Vassivière. Korte wandeling vanaf het dorp door een groene vallei. Goed te combineren met een dag aan het meer.",
+   "km": 22.0,
+   "min": 28
+  },
+  {
+   "n": "Chemin de Saint-Jacques (Via Lemovicensis) bij Saint-Léonard-de-Noblat",
+   "plaats": "Saint-Léonard-de-Noblat",
+   "info": "Pelgrimsroute",
+   "lat": 45.83714,
+   "lng": 1.48964,
+   "score": "–",
+   "w": 6,
+   "desc": "Saint-Léonard-de-Noblat ligt op de Via Lemovicensis, de pelgrimsroute van Vézelay naar Santiago. Start bij de UNESCO-collegiale kerk en loop een stuk van de gemarkeerde route langs de Vienne. Leuk om een uur 'pelgrim' te zijn en daarna de oude binnenstad te bekijken.",
+   "km": 25.2,
+   "min": 28
+  },
+  {
+   "n": "Parcours permanent d'orientation – Forêt des Allois",
+   "plaats": "La Geneytouse",
+   "info": "Oriëntatielopen",
+   "lat": 45.80227,
+   "lng": 1.43353,
+   "score": "–",
+   "w": 6,
+   "web": "https://en.visitlimousin.com/stay/leisure-activities-and-facilities/sports-and-leisure-activities-in-haute-vienne/parcours-permanent-dorientation-foret-des-allois-la-geneytouse-en-6182247/",
+   "desc": "Permanente oriëntatieloop in het bos: met een kaart zoek je de bakens. Drie parcours (groen, blauw en rood), dus van beginner tot iets uitdagender. Gratis, het hele jaar open en met parkeerplaats; leuk speurwerk voor kinderen.",
+   "km": 27.2,
+   "min": 28
+  },
+  {
+   "n": "Location canoë, paddle, kayak Broussas (CKE)",
+   "plaats": "Royère-de-Vassivière",
+   "info": "Kano · nachttocht",
+   "lat": 45.79578,
+   "lng": 1.89993,
+   "score": "–",
+   "w": 7,
+   "web": "https://ckeymoutiers.fr/",
+   "desc": "Tweede lac-basis van de kanoclub van Eymoutiers, aan het strand van Broussas aan de Creuse-kant van Vassivière. Naast losse verhuur organiseert de club hier natuurtochten tussen de eilanden en veenplanten, en zelfs kanotochten bij nacht. Leuk avontuur met oudere kinderen; vooraf boeken.",
+   "km": 24.0,
+   "min": 29
+  },
+  {
+   "n": "Tèrra Aventura: Détour sur le sentier de rive",
+   "plaats": "Royère-de-Vassivière / Peyrat-le-Château",
+   "info": "Terra Aventura",
+   "lat": 45.81624,
+   "lng": 1.84587,
+   "score": "–",
+   "w": 7,
+   "web": "https://www.terra-aventura.fr/caches/detour-sur-sentier-de-rive",
+   "desc": "Lange Tèrra Aventura-route van 30 km over de oeverpaden van het Lac de Vassivière, tussen Royère-de-Vassivière en Peyrat-le-Château. Gezien de lengte doe je deze vooral op de (mountain)bike. Reken op 2–3 uur fietsen met stops.",
+   "km": 23.0,
+   "min": 29
+  },
+  {
+   "n": "Tèrra Aventura: Vers l'époque médiévale et les gourmandises d'aujourd'hui",
+   "plaats": "Saint-Léonard-de-Noblat",
+   "info": "Terra Aventura",
+   "lat": 45.84,
+   "lng": 1.49639,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.terra-aventura.fr/caches/vers-lepoque-medievale-gourmandises-daujourdhui",
+   "desc": "Makkelijke speurtocht van 4 km door het middeleeuwse centrum van Saint-Léonard-de-Noblat, met als thema lekkernijen (zoals de lokale massepeinkoekjes). Laagste moeilijkheidsgraad, dus prima met jonge kinderen.",
+   "km": 25.7,
+   "min": 29
+  },
+  {
+   "n": "Vassivière à cheval",
+   "plaats": "Royère-de-Vassivière",
+   "info": "Paardrijden",
+   "lat": 45.81486,
+   "lng": 1.89124,
+   "score": "–",
+   "w": 7,
+   "desc": "Ruitercentrum aan de oever van het Lac de Vassivière met buitenritten voor alle niveaus, van kinderen tot volwassenen, en mooie uitzichten op het meer. Er is ook een gîte voor ruiters met hun eigen paard. Ritten vanaf ongeveer € 15; reserveren nodig.",
+   "km": 26.2,
+   "min": 30
+  },
+  {
+   "n": "Montoz'Arbres – parcours acrobatique",
+   "plaats": "Chamberet",
+   "info": "Klimbos",
+   "lat": 45.57848,
+   "lng": 1.70863,
+   "score": "–",
+   "w": 7,
+   "desc": "Klimbos in Chamberet, op een klein halfuur rijden van Junora en dus een van de dichtstbijzijnde klimparken. Parcours met hindernissen en tyrolienes in de bomen. Vraag vooraf naar openingstijden en minimumleeftijd.",
+   "km": 27.6,
+   "min": 30
+  },
+  {
+   "n": "Tèrra Aventura: À la poursuite de la Femme-Fée",
+   "plaats": "Royère-de-Vassivière",
+   "info": "Terra Aventura",
+   "lat": 45.81382,
+   "lng": 1.90722,
+   "score": "–",
+   "w": 7,
+   "web": "https://www.terra-aventura.fr/caches/la-poursuite-de-la-femme-fee",
+   "desc": "Speurtocht van 3,5 km rond Royère-de-Vassivière vol lokale sagen en legendes, op het spoor van de 'vrouw-fee'. Middelzwaar terrein, ongeveer 1–2 uur. Leuk voor kinderen die van verhalen houden.",
+   "km": 27.0,
+   "min": 30
+  },
+  {
+   "n": "Disc golf – Arboretum de Bugeat",
+   "plaats": "Bugeat",
+   "info": "Disc golf",
+   "lat": 45.59726,
+   "lng": 1.9193,
+   "score": "–",
+   "w": 5,
+   "desc": "Kleine discgolfbaan met 6 holes (sinds 2021) in het park/arboretum van Bugeat op het plateau van Millevaches. Kort en laagdrempelig, dus geschikt voor kinderen die het voor het eerst proberen. Eigen discs meenemen.",
+   "km": 29.0,
+   "min": 31
+  },
+  {
+   "n": "La Vagabonde (V87) – fietsroute over het plateau",
+   "plaats": "Bugeat",
+   "info": "Fietsroute",
+   "lat": 45.59651,
+   "lng": 1.92728,
+   "score": "–",
+   "w": 5,
+   "web": "https://www.af3v.org/-Fiche-VVV-.html?voie=461",
+   "desc": "De Vagabonde (V87) is een lange fietsroute van de Creuse dwars over het Plateau de Millevaches via Bugeat naar Argentat aan de Dordogne, grotendeels over rustige departementale wegen. Kies een dagdeel rond Bugeat voor weidse plateau-uitzichten. Vooral voor sportieve fietsers.",
+   "km": 29.4,
+   "min": 31
+  },
+  {
+   "n": "Treign'Aqua Park – Lac des Bariousses",
+   "plaats": "Treignac",
+   "info": "Opblaasbaar waterpark",
+   "lat": 45.56038,
+   "lng": 1.81572,
+   "score": "–",
+   "w": 8,
+   "web": "https://www.sportsnature-correze.com/TREIGN-AQUA-PARK-18",
+   "desc": "Groot opblaasbaar waterpark op het Lac des Bariousses bij Treignac, met een 'Wipeout'-achtige hindernisbaan. Het meer heeft een bewaakt strand met Blauwe Vlag. Open van 1 juli tot 31 augustus, toegang rond € 8–10.",
+   "km": 31.0,
+   "min": 32
+  },
+  {
+   "n": "Station Sports Nature Vézère-Monédières",
+   "plaats": "Treignac",
+   "info": "Kano & SUP",
+   "lat": 45.56031,
+   "lng": 1.81485,
+   "score": "–",
+   "w": 6,
+   "web": "https://sportsnature-correze.com/",
+   "desc": "Sportbasis aan het Lac des Bariousses in Treignac die kano's, kajaks, supboards, waterfietsen en elektrische visbootjes verhuurt. Daarnaast begeleide kanoafdalingen op de Vézère voor alle niveaus (ongeveer € 15–30). In de zomer vooraf reserveren.",
+   "km": 31.1,
+   "min": 32
+  },
+  {
+   "n": "La Vélidéale – etappe Royère-de-Vassivière › Bujaleuf",
+   "plaats": "Royère-de-Vassivière",
+   "info": "Fietsroute",
+   "lat": 45.84126,
+   "lng": 1.91099,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.francevelotourisme.com/itineraire/la-velideale/royere-de-vassiviere-bujaleuf",
+   "desc": "Eerste etappe (35 km) van de 680 km lange fietsroute La Vélidéale naar Saint-Nazaire, via Peyrat-le-Château naar Bujaleuf. Grotendeels afdalend over rustige, smalle wegen, met een paar korte klimmetjes; voor geoefende fietsers. Het station van Eymoutiers ligt op zo'n 7 km.",
+   "km": 28.7,
+   "min": 32
+  },
+  {
+   "n": "Tèrra Aventura: Oh la vache (100% Limousine) !",
+   "plaats": "Meilhards",
+   "info": "Terra Aventura",
+   "lat": 45.55803,
+   "lng": 1.65007,
+   "score": "–",
+   "w": 7,
+   "web": "https://www.terra-aventura.fr/caches/oh-vache-100-limousine",
+   "desc": "Makkelijke speurtocht van 3 km in Meilhards over de beroemde roodbruine Limousin-koeien en het boerenleven. Laagste moeilijkheidsgraad, dus perfect met jonge kinderen. Ongeveer 1–2 uur.",
+   "km": 33.8,
+   "min": 35
+  },
+  {
+   "n": "Tèrra Aventura: Sur les traces des tailleurs de pierre",
+   "plaats": "Gentioux-Pigerolles",
+   "info": "Terra Aventura",
+   "lat": 45.78473,
+   "lng": 1.99509,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.terra-aventura.fr/caches/sur-traces-tailleurs-de-pierre",
+   "desc": "Speurtocht van 6 km bij Gentioux-Pigerolles over de Creusoise steenhouwers die vroeger tot in Parijs werkten. Ruig terrein (4/5) door granietlandschap; reken op 2–3 uur.",
+   "km": 31.8,
+   "min": 35
+  },
+  {
+   "n": "Tèrra Aventura: Journal d'un maquisard",
+   "plaats": "Tarnac",
+   "info": "Terra Aventura",
+   "lat": 45.68147,
+   "lng": 1.9462,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.terra-aventura.fr/caches/journal-dun-maquisard",
+   "desc": "Pittige speurtocht van 8 km rond Tarnac op het Plateau de Millevaches, over het verzet (de maquis) in de Tweede Wereldoorlog. Hogere moeilijkheid (4/5), dus eerder iets voor gezinnen met oudere kinderen. Reken op circa 3 uur.",
+   "km": 28.4,
+   "min": 36
+  },
+  {
+   "n": "Tèrra Aventura: Zinzin, petit prince adoré",
+   "plaats": "Bourganeuf",
+   "info": "Terra Aventura",
+   "lat": 45.9541,
+   "lng": 1.7561,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.terra-aventura.fr/caches/zinzin-petit-prince-adore",
+   "desc": "Speurtocht van 5 km in Bourganeuf, rond de legende van prins Zizim die hier in de toren gevangen zat. Vrij pittig (moeilijkheid en terrein 4/5); reken op 2 uur.",
+   "km": 32.9,
+   "min": 36
+  },
+  {
+   "n": "Tèrra Aventura: Treignac, aux mille ressources",
+   "plaats": "Treignac",
+   "info": "Terra Aventura",
+   "lat": 45.53628,
+   "lng": 1.79375,
+   "score": "–",
+   "w": 7,
+   "web": "https://www.terra-aventura.fr/caches/treignac-aux-mille-ressources",
+   "desc": "Speurtocht van 3 km door het mooie middeleeuwse stadje Treignac aan de Vézère, met als thema handel en ambachten. Kort en goed te doen; combineer met een wandeling naar de Rocher des Folles of een ijsje in het centrum.",
+   "km": 35.1,
+   "min": 37
+  },
+  {
+   "n": "Vallée de la Chandouille",
+   "plaats": "Gentioux-Pigerolles (La Lézioux)",
+   "info": "Gezinswandeling",
+   "lat": 45.77163,
+   "lng": 2.0136,
+   "score": "–",
+   "w": 7,
+   "web": "https://tourisme-creuse.com/en/aubusson-felletin/explore/our-favorites/i-tested-for-you-the-chandouille-valley-hike",
+   "desc": "Gemarkeerde lus van 7,9 km vanaf het gehucht La Lézioux: beukenlanen, droogstenen muren, wilde bosbessen en een veengebied. Onderweg het beeld Notre-Dame-du-Bâtiment op de heuvel Condreau (874 m). Volgens Tourisme Creuse geschikt vanaf ongeveer 10 jaar; leuk om onderweg blaadjes te verzamelen.",
+   "km": 34.6,
+   "min": 38
+  },
+  {
+   "n": "Tèrra Aventura: Du bruit dans les bruyères",
+   "plaats": "La Porcherie",
+   "info": "Terra Aventura",
+   "lat": 45.56875,
+   "lng": 1.5289,
+   "score": "–",
+   "w": 5,
+   "web": "https://www.terra-aventura.fr/caches/du-bruit-dans-bruyeres",
+   "desc": "Korte speurtocht (2 km) bij La Porcherie over geologie en heidevelden. Snel gedaan (1–2 uur) en geschikt voor kinderen.",
+   "km": 32.7,
+   "min": 40
+  },
+  {
+   "n": "STEAM Escape Game",
+   "plaats": "Limoges",
+   "info": "Escape game",
+   "lat": 45.8075,
+   "lng": 1.29067,
+   "score": "–",
+   "w": 5,
+   "web": "https://steamescape.fr/limoges/",
+   "desc": "Escape game aan de rue de Toulouse in Limoges met verschillende thema-missies, ongeveer € 20 tot € 40 per persoon. Prima regendag-uitje voor een gezin met oudere kinderen. Online boeken.",
+   "km": 38.3,
+   "min": 42
+  },
+  {
+   "n": "RMT Karting",
+   "plaats": "Limoges",
+   "info": "Indoor karten",
+   "lat": 45.81348,
+   "lng": 1.26695,
+   "score": "–",
+   "w": 5,
+   "web": "https://www.rmt-karting.fr/",
+   "desc": "Overdekte kartbaan met zo'n 30 elektrische karts in de zone Romanet in het zuiden van Limoges. Weerbestendig uitje voor tieners (en ouders) op een regendag. Leeftijds- en lengte-eisen even checken op de site.",
+   "km": 39.7,
+   "min": 45
+  },
+  {
+   "n": "Kurioscape",
+   "plaats": "Limoges",
+   "info": "Escape game",
+   "lat": 45.83402,
+   "lng": 1.26914,
+   "score": "–",
+   "w": 6,
+   "web": "https://kurioscape.fr",
+   "desc": "Escape-roomcentrum in het Forum des Bénédictins in Limoges met vijf à zes meeslepende kamers met verschillende thema's. Leuk met tieners; vraag naar de kamers die geschikt zijn voor jongere kinderen. Altijd vooraf online reserveren.",
+   "km": 41.1,
+   "min": 45
+  },
+  {
+   "n": "Target Experience",
+   "plaats": "Limoges",
+   "info": "Lasergame & bijlwerpen",
+   "lat": 45.80853,
+   "lng": 1.25864,
+   "score": "–",
+   "w": 4,
+   "web": "https://www.target-experience.fr",
+   "desc": "Funcentrum in de Zone Sud van Limoges met twee laserdoolhoven, bijlwerpen op doelen en een quizruimte. Vooral voor tieners en volwassenen. Reserveren aanbevolen.",
+   "km": 41.0,
+   "min": 45
+  },
+  {
+   "n": "Laser League",
+   "plaats": "Limoges",
+   "info": "Lasergame",
+   "lat": 45.83412,
+   "lng": 1.26964,
+   "score": "–",
+   "w": 5,
+   "web": "https://www.laserleague-limoges.fr/",
+   "desc": "Grote lasergamehal van 1600 m² in het Forum des Bénédictins in Limoges, met potjes van 20 minuten voor maximaal 30 spelers tegelijk. Er zijn ook pooltafels en een karaokeruimte. Handig om te combineren met de escape rooms van Kurioscape in hetzelfde complex.",
+   "km": 41.2,
+   "min": 46
+  },
+  {
+   "n": "Tèrra Aventura: Les Poï'z en cache verte",
+   "plaats": "Millevaches",
+   "info": "Terra Aventura",
+   "lat": 45.64237,
+   "lng": 2.09555,
+   "score": "–",
+   "w": 8,
+   "web": "https://www.terra-aventura.fr/caches/poiz-cache-verte",
+   "desc": "Speurtocht van 5,5 km op het Plateau de Millevaches, startend bij het Puy des Pouges-pad, door beschermde natuur met heide en veen. Echt het 'hoge plateau'-gevoel; reken op 2–3 uur. Mooi te combineren met de Mont Audouze en de bron van de Vienne.",
+   "km": 46.5,
+   "min": 46
+  },
+  {
+   "n": "Tèrra Aventura: Aux pierres de la lune",
+   "plaats": "Sauviat-sur-Vige",
+   "info": "Terra Aventura",
+   "lat": 45.92557,
+   "lng": 1.60866,
+   "score": "–",
+   "w": 5,
+   "web": "https://www.terra-aventura.fr/caches/aux-pierres-de-lune",
+   "desc": "Speurtocht van 4 km bij Sauviat-sur-Vige met natuur als thema. Middelzwaar en ongeveer 2 uur; een goede aanvulling als je richting het noorden gaat.",
+   "km": 39.8,
+   "min": 46
+  },
+  {
+   "n": "Base nautique de la Sablière (canoë-kayak)",
+   "plaats": "Le Palais-sur-Vienne",
+   "info": "Kano · Vienne",
+   "lat": 45.87252,
+   "lng": 1.33899,
+   "score": "–",
+   "w": 5,
+   "web": "https://lepalaissurvienne.fr/culture-et-loisirs/base-nautique/presentation/",
+   "desc": "Gemeentelijke watersportbasis aan de Vienne net ten oosten van Limoges, met kano- en kajakverhuur en begeleide afdalingen. Handig als je toch richting Limoges gaat. Informeer vooraf naar de openingsdagen.",
+   "km": 43.6,
+   "min": 48
+  },
+  {
+   "n": "Tarz'en Arbre (Lac d'Uzurat)",
+   "plaats": "Limoges",
+   "info": "Klimbos",
+   "lat": 45.8668,
+   "lng": 1.2733,
+   "score": "–",
+   "w": 6,
+   "desc": "Klimbos aan het meertje van Uzurat in het noorden van Limoges, met parcours in 7 moeilijkheidsgraden, rond de 80 hindernissen en 4 grote tyrolienes. Toegankelijk vanaf 5 jaar. Het park zou inmiddels onder de naam Tépacap Limoges draaien; check naam en tijden vooraf.",
+   "km": 44.6,
+   "min": 49
+  },
+  {
+   "n": "Laser Games Limoges Nord",
+   "plaats": "Limoges",
+   "info": "Lasergame",
+   "lat": 45.87583,
+   "lng": 1.27194,
+   "score": "–",
+   "w": 5,
+   "web": "https://www.lasergameslimoges.fr",
+   "desc": "Klassiek lasergamen in een doolhof met obstakels, in het noorden van Limoges. Met elektronisch harnas en lasergeweer speel je in teams tegen elkaar. Goed regendag-alternatief voor kinderen en tieners.",
+   "km": 45.6,
+   "min": 50
+  },
+  {
+   "n": "Tèrra Aventura: Aux contes de la Pierre Levée",
+   "plaats": "Peyrelevade",
+   "info": "Terra Aventura",
+   "lat": 45.68345,
+   "lng": 2.02793,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.terra-aventura.fr/caches/aux-contes-de-pierre-levee",
+   "desc": "Speurtocht van 6,5 km rond Peyrelevade op het Plateau de Millevaches, rond sagen en de 'opgerichte steen' waar het dorp naar heet. Weids heidelandschap; reken op 2–3 uur.",
+   "km": 41.2,
+   "min": 50
+  },
+  {
+   "n": "Millevaches Monédières Vol Libre",
+   "plaats": "Chaumeil",
+   "info": "Paragliding",
+   "lat": 45.47137,
+   "lng": 1.84245,
+   "score": "–",
+   "w": 8,
+   "web": "https://www.parapente-correze.fr/",
+   "desc": "FFVL-gecertificeerde paraglidingschool die tandemvluchten verzorgt vanaf de Suc au May in de Monédières, met weids zicht over het plateau van Millevaches. Initiatievluchten kunnen al vanaf 5 jaar, lessen vanaf 12 jaar. Afhankelijk van wind en weer; vooraf afspreken.",
+   "km": 44.8,
+   "min": 51
+  },
+  {
+   "n": "Mont Audouze / Signal d'Audouze (953 m) en bron van de Vienne",
+   "plaats": "Saint-Setiers",
+   "info": "Bergtop",
+   "lat": 45.67247,
+   "lng": 2.09998,
+   "score": "–",
+   "w": 8,
+   "desc": "Een van de hoogste toppen van het Plateau de Millevaches, met een uitzichtpunt over het eindeloze heide- en bosland. Aan de voet ontspringt de Vienne, de rivier die ook langs Eymoutiers stroomt; leuk voor kinderen om 'hun' rivier bij de bron te zien. Wandeling van 1–2 uur.",
+   "km": 50.5,
+   "min": 51
+  },
+  {
+   "n": "Tèrra Aventura: Mille-Pierres",
+   "plaats": "Gioux",
+   "info": "Terra Aventura",
+   "lat": 45.81005,
+   "lng": 2.12116,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.terra-aventura.fr/caches/mille-pierres",
+   "desc": "Speurtocht van 5 km bij Gioux op het Plateau de Millevaches, met als thema natuur en granieten keien. Makkelijk niveau, 1–2 uur. Rustig en weinig toeristisch.",
+   "km": 48.3,
+   "min": 52
+  },
+  {
+   "n": "Vézère Passion",
+   "plaats": "Uzerche",
+   "info": "Kano & rafting",
+   "lat": 45.41941,
+   "lng": 1.56749,
+   "score": "–",
+   "w": 7,
+   "web": "https://www.vezerepassion.com/",
+   "desc": "Sportbasis bij de Minoterie aan de voet van het schilderachtige Uzerche: kano- en kajakafdalingen op de Vézère, begeleid raften in de Vézère-kloven en supboarden. In juli en augustus dagelijks open. Ook leuk: een begeleide kanotocht rond de rotsvoet van Uzerche (vanaf 8 jaar).",
+   "km": 55.5,
+   "min": 56
+  },
+  {
+   "n": "Tèrra Aventura: À fond les wagons !",
+   "plaats": "Espartignac / Uzerche",
+   "info": "Terra Aventura",
+   "lat": 45.41437,
+   "lng": 1.59567,
+   "score": "–",
+   "w": 5,
+   "web": "https://www.terra-aventura.fr/caches/fond-wagons",
+   "desc": "Fiets-speurtocht van 10 km tussen Espartignac en Uzerche over een oude spoorlijn langs het water. Leuk als je de fietsen meeneemt; reken op 2–3 uur. Ruim 45 minuten rijden van Junora.",
+   "km": 63.2,
+   "min": 56
+  },
+  {
+   "n": "VTT Station Sports Nature Vézère Passion",
+   "plaats": "Uzerche",
+   "info": "MTB-verhuur",
+   "lat": 45.4194,
+   "lng": 1.56736,
+   "score": "–",
+   "w": 5,
+   "web": "https://tourismecorreze.com/en/tourisme_detail/vtt_station_sports_nature_vezere_passion.html",
+   "desc": "Sportbasis in Uzerche met mountainbikeverhuur voor volwassenen en kinderen (per halve of hele dag), fietskarren voor kleintjes en begeleide tochten met een instructeur (max. 12 personen). Er zijn ook andere buitenactiviteiten. Combineer met het mooie stadje Uzerche.",
+   "km": 55.5,
+   "min": 56
+  },
+  {
+   "n": "Planeurs de Limoges – ALSA",
+   "plaats": "Limoges",
+   "info": "Zweefvliegen",
+   "lat": 45.853,
+   "lng": 1.1777,
+   "score": "–",
+   "w": 6,
+   "web": "https://planeursdelimoges.fr/",
+   "desc": "Zweefvliegclub op het vliegveld Limoges-Bellegarde. Vraag naar een introductievlucht (vol découverte) om de Limousin geruisloos van bovenaf te zien. Afhankelijk van het weer; neem ruim van tevoren contact op.",
+   "km": 50.7,
+   "min": 59
+  },
+  {
+   "n": "Tourbière des Dauges (natuurreservaat)",
+   "plaats": "Saint-Léger-la-Montagne",
+   "info": "Veenwandeling",
+   "lat": 46.0122,
+   "lng": 1.42268,
+   "score": "–",
+   "w": 6,
+   "desc": "Nationaal natuurreservaat in de Monts d'Ambazac rond een groot veenmoeras. Er loopt een bewegwijzerd pad door het reservaat, met uitleg over het veen en zijn planten. Ongeveer een uur rijden van Junora.",
+   "km": 51.4,
+   "min": 61
+  },
+  {
+   "n": "Esprit Nature – waterskikabel Lac de Bournazel",
+   "plaats": "Seilhac",
+   "info": "Wakeboard",
+   "lat": 45.37942,
+   "lng": 1.69958,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.espritnaturecorreze.com/",
+   "desc": "Bij het Lac de Bournazel in Seilhac (Station Sports Nature Pays de Tulle) kun je wakeboarden en waterskiën aan een kabel; er wordt ook kano verhuurd. Een leuke uitdaging voor sportieve tieners. Ongeveer een uur rijden.",
+   "km": 69.9,
+   "min": 63
+  },
+  {
+   "n": "Kartcup Égletons",
+   "plaats": "Égletons",
+   "info": "Karting & paintball",
+   "lat": 45.3594,
+   "lng": 1.98326,
+   "score": "–",
+   "w": 5,
+   "desc": "Kartbaan en paintballterrein in de Z.A. du Bois in Égletons, het hele jaar open. Er zijn kindersessies karten en paintball kan vanaf 7 jaar, met alle uitrusting ter plekke. Reserveren aanbevolen.",
+   "km": 65.9,
+   "min": 65
+  },
+  {
+   "n": "Base nautique – Lac de Saint-Pardoux (Chabannes)",
+   "plaats": "Compreignac",
+   "info": "Watersportcentrum",
+   "lat": 46.02924,
+   "lng": 1.29186,
+   "score": "–",
+   "w": 6,
+   "desc": "Watersportbasis bij Chabannes aan het Lac de Saint-Pardoux, met lessen zeilen, kajak en sup en verhuur van kano's, catamarans, elektrische bootjes, (e-)mountainbikes en steps. Verhuur loopt ongeveer van april tot eind september. Combineer met het strand en het waterpark aan de overkant.",
+   "km": 65.3,
+   "min": 66
+  },
+  {
+   "n": "Aquapark – Lac de Saint-Pardoux",
+   "plaats": "Razès",
+   "info": "Opblaasbaar waterpark",
+   "lat": 46.03039,
+   "lng": 1.29476,
+   "score": "–",
+   "w": 7,
+   "desc": "Opblaasbaar waterpark op het meer bij het strand van Santrop: klimmen, glijden en springen op de drijvende hindernisbaan. Een hit bij kinderen en tieners op warme dagen. Alleen in de zomer open; zwemvaardigheid vereist.",
+   "km": 67.9,
+   "min": 66
+  },
+  {
+   "n": "Espace VTT Haute-Corrèze",
+   "plaats": "Ussel",
+   "info": "MTB-netwerk",
+   "lat": 45.54409,
+   "lng": 2.30085,
+   "score": "–",
+   "w": 5,
+   "web": "https://tourismecorreze.com/en/tourisme_detail/espace_vtt_haute-correze.html",
+   "desc": "Het grootste erkende mountainbikenetwerk van Frankrijk: meer dan 1.000 km bewegwijzerde routes vanuit 17 dorpen, 50 circuits van 4 tot 51 km. Er zitten makkelijke gezinsrondjes tussen en zware tochten voor ervaren rijders. Ruim een uur rijden; kies een startdorp aan de westkant van het netwerk.",
+   "km": 68.8,
+   "min": 68
+  },
+  {
+   "n": "Escalade Sports Nature Haute-Corrèze",
+   "plaats": "Ussel",
+   "info": "Klimmen",
+   "lat": 45.54425,
+   "lng": 2.30648,
+   "score": "–",
+   "w": 4,
+   "web": "https://www.tourismecorreze.com/en/tourisme_detail/escalade_station_sports_nature_haute-correze.html",
+   "desc": "Klimmen in een veilige omgeving, binnen of op een mobiele klimtoren, met meerdere niveaus. Vanaf 7 jaar; er zijn ook familieactiviteiten zoals boogschieten vanaf 3 jaar. Handig als regenplan, maar wel ruim een uur rijden.",
+   "km": 69.3,
+   "min": 68
+  },
+  {
+   "n": "Via ferrata du Saillant",
+   "plaats": "Allassac",
+   "info": "Via ferrata",
+   "lat": 45.28445,
+   "lng": 1.4726,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.tourismecorreze.com/en/tourisme_detail/via_ferrata_d_allassac_base_sports_loisirs_vezere.html",
+   "desc": "Via ferrata bij de uitgang van de Vézère-kloof, sinds 2022 vernieuwd en het hele jaar open. Ongeveer 600 m lang en circa 2 uur, een mix van klimmen en sportief wandelen. Uitrusting is te huur bij de Base Sports Loisirs Vézère (circa €15 p.p.); voor oudere kinderen en tieners met begeleiding.",
+   "km": 77.5,
+   "min": 68
+  },
+  {
+   "n": "Parc Wizz'Titi",
+   "plaats": "Ussac",
+   "info": "Speelpark",
+   "lat": 45.20431,
+   "lng": 1.54813,
+   "score": "–",
+   "w": 5,
+   "web": "https://www.wizztiti.fr/",
+   "desc": "Speel- en klimpark voor kinderen in Ussac, net boven Brive-la-Gaillarde, met speeltoestellen, picknickplek en bar. Vooral leuk voor jongere kinderen. Ruim een uur rijden; handig in combinatie met een dag Brive.",
+   "km": 86.1,
+   "min": 69
+  },
+  {
+   "n": "Lake Wakepark – Lac de Saint-Pardoux",
+   "plaats": "Saint-Pardoux-le-Lac",
+   "info": "Wakeboard",
+   "lat": 46.04685,
+   "lng": 1.27897,
+   "score": "–",
+   "w": 7,
+   "web": "https://wakeandski87.fr/",
+   "desc": "Kabelbaan voor wakeboard en waterski bij Fréaudour aan het Lac de Saint-Pardoux, plus wakeboard, babyski en tubing achter de boot met de Ski Nautique Club Limousin. Let op: de grote kabelbaan lag recent stil door laag water, de kleine bi-poulie werkt op reservering. Seizoen april–oktober.",
+   "km": 72.0,
+   "min": 70
+  },
+  {
+   "n": "Fox Paintball 87",
+   "plaats": "Bessines-sur-Gartempe",
+   "info": "Paintball",
+   "lat": 46.13178,
+   "lng": 1.37901,
+   "score": "–",
+   "w": 4,
+   "web": "https://www.foxpaintball.fr/index.php",
+   "desc": "Paintballveld van 6000 m² in Bessines-sur-Gartempe, ten noorden van Limoges. Spelers zijn welkom vanaf 16 jaar, dus eerder iets voor oudere tieners en ouders. Reserveren verplicht.",
+   "km": 75.5,
+   "min": 70
+  },
+  {
+   "n": "Corrèze Montgolfière",
+   "plaats": "Juillac",
+   "info": "Ballonvaart",
+   "lat": 45.32111,
+   "lng": 1.32556,
+   "score": "–",
+   "w": 5,
+   "web": "https://www.montgolfiere.fr/",
+   "desc": "Ervaren ballonvaartbedrijf (piloot met meer dan 3000 vlieguren, DGAC-erkend) dat vluchten van ongeveer een uur boven de Corrèze maakt. Toegankelijk vanaf 6 jaar en 1,30 m; reken op ongeveer drie uur in totaal. Prijzen vanaf ca. € 170–280; ruim vooraf boeken.",
+   "km": 68.7,
+   "min": 71
+  },
+  {
+   "n": "Diège Aventures",
+   "plaats": "Mestes",
+   "info": "Klimbos",
+   "lat": 45.51201,
+   "lng": 2.32846,
+   "score": "–",
+   "w": 6,
+   "desc": "Klimbos aan de oever van de Diège bij La Chassagnite, vlak bij Ussel, met parcours op verschillende niveaus vanaf 3 jaar: apenbruggen, loopbruggen, netten en tyrolienes, met doorlopende zekeringslijn. Gerund vanuit het Château de la Diège, waarvan het arboretum gratis te bezoeken is.",
+   "km": 70.9,
+   "min": 74
+  },
+  {
+   "n": "Base Sports Loisirs Vézère (Le Saillant)",
+   "plaats": "Voutezac",
+   "info": "Kano & rafting",
+   "lat": 45.27198,
+   "lng": 1.44196,
+   "score": "–",
+   "w": 6,
+   "desc": "Basis bij La Lombertie in de gemeente Voutezac, aan de Vézère rond Le Saillant, met kano- en kajakverhuur en raften op de rivier. Mooi te combineren met een bezoek aan het dorpje Le Saillant. Bijna anderhalf uur rijden; vooraf reserveren.",
+   "km": 88.2,
+   "min": 75
+  },
+  {
+   "n": "Circuit des Renardières",
+   "plaats": "Pageas",
+   "info": "Kartbaan",
+   "lat": 45.6905,
+   "lng": 1.02156,
+   "score": "–",
+   "w": 5,
+   "desc": "Openlucht-kartbaan bij Le Puy in Pageas, ten zuidwesten van Limoges, die zich de grootste kartbaan van de Limousin noemt. Voor wie echt snelheid wil maken op asfalt. Bel vooraf voor openingstijden.",
+   "km": 66.4,
+   "min": 77
+  },
+  {
+   "n": "Limousin Paintball",
+   "plaats": "Saint-Junien",
+   "info": "Paintball",
+   "lat": 45.93159,
+   "lng": 0.91515,
+   "score": "–",
+   "w": 4,
+   "desc": "Naar eigen zeggen het grootste paintballterrein van de Limousin: drie speelvelden op 3 ha natuurterrein bij Saint-Junien. Alleen op reservering en met minimaal 8 spelers. Vooral iets voor groepen tieners en volwassenen.",
+   "km": 75.9,
+   "min": 77
+  },
+  {
+   "n": "Club de Ski Nautique S.C.N.M.",
+   "plaats": "Marcillac-la-Croisille",
+   "info": "Waterskiën",
+   "lat": 45.26651,
+   "lng": 2.00608,
+   "score": "–",
+   "w": 4,
+   "desc": "Waterskiclub op het Lac de la Valette bij Marcillac-la-Croisille, in de Corrèze. Hier kun je waterskiën en wakeboarden achter de boot. Ruim een uur rijden; neem vooraf contact op met de club.",
+   "km": 78.3,
+   "min": 77
+  },
+  {
+   "n": "Club motonautique de la Triouzoune",
+   "plaats": "Neuvic",
+   "info": "Waterskiën",
+   "lat": 45.38748,
+   "lng": 2.29024,
+   "score": "–",
+   "w": 4,
+   "web": "https://clubmotonautique-triouzoune.fr/",
+   "desc": "Motorbootclub op het grote Lac de la Triouzoune bij Neuvic, met waterski en andere getrokken watersporten. Te combineren met het strand van Neuvic. Ruim een uur rijden; informeer vooraf naar het aanbod voor bezoekers.",
+   "km": 80.8,
+   "min": 80
+  },
+  {
+   "n": "Mayaventure",
+   "plaats": "Aubazine",
+   "info": "Klimbos & paintball",
+   "lat": 45.18558,
+   "lng": 1.71066,
+   "score": "–",
+   "w": 5,
+   "desc": "Avonturenpark bij Aubazine (vlak bij Brive) met klimbos en paintball. Goed te combineren met een bezoek aan het abdijdorp Aubazine. Ongeveer anderhalf uur rijden, dus vooral voor een dagje Brive.",
+   "km": 94.3,
+   "min": 86
+  }
+ ],
+ "resto": [
+  {
+   "n": "Le Fario",
+   "plaats": "Eymoutiers",
+   "info": "Frans · €€",
+   "lat": 45.7389,
+   "lng": 1.74071,
+   "score": "4,3",
+   "w": 7,
+   "desc": "Frans restaurant aan de Place Stalingrad in Eymoutiers, met lunch en diner (tussen de middag en vanaf 18.30 uur). Klassieke Franse keuken in een ontspannen setting. Kindvriendelijk: ja. Reserveren in juli–augustus handig.",
+   "km": 3.9,
+   "min": 6
+  },
+  {
+   "n": "Restaurant La Cave",
+   "plaats": "Eymoutiers",
+   "info": "Frans, Limousin · €€",
+   "lat": 45.73898,
+   "lng": 1.7417,
+   "score": "4,1",
+   "w": 6,
+   "desc": "Bekend adres in Eymoutiers aan de Place Stalingrad, met traditionele Franse en Limousijnse gerechten en een terras. Veel reviews, dus een vaste waarde in het stadje. Kindvriendelijk: ja. Reserveren voor het weekend aangeraden.",
+   "km": 4.0,
+   "min": 6
+  },
+  {
+   "n": "Hôtel-restaurant Le Relais du Haut Limousin",
+   "plaats": "Eymoutiers",
+   "info": "Frans, traditioneel · €€",
+   "lat": 45.73941,
+   "lng": 1.74236,
+   "score": "4,0",
+   "w": 5,
+   "web": "http://www.relaisduhautlimousin.com/",
+   "desc": "Hotel-restaurant aan de rand van het centrum met een brasserie beneden en een traditionele terroirkeuken; doordeweeks vaak een voordelige dagformule. Degelijk en ruim, handig met een groot gezelschap. Kindvriendelijk: ja. Reserveren voor groepen.",
+   "km": 4.0,
+   "min": 6
+  },
+  {
+   "n": "Le Potron-Minet",
+   "plaats": "Eymoutiers",
+   "info": "Bistro, Frans · €€",
+   "lat": 45.73874,
+   "lng": 1.74455,
+   "score": "4,6",
+   "w": 8,
+   "desc": "Gezellige bistro in het oude centrum bij de collegiale kerk, met huisgemaakte gerechten en een fijne sfeer, ook 's avonds. Op 3 km van Junora de makkelijkste ‘uit eten’-avond. Kindvriendelijk: ja. Reserveren in de zomer aangeraden.",
+   "km": 4.3,
+   "min": 7
+  },
+  {
+   "n": "Le Merle Moqueur – Cantine bio",
+   "plaats": "Eymoutiers",
+   "info": "Bio-kantine · €",
+   "lat": 45.73887,
+   "lng": 1.74387,
+   "score": "5,0",
+   "w": 7,
+   "desc": "Kleine biologische kantine aan de Place du Chapitre met een wisselend dagmenu van lokale producten, vooral voor de lunch. Puur, simpel en goedkoop. Kindvriendelijk: ja. Klein, dus even bellen of langs gaan voor een plekje.",
+   "km": 4.1,
+   "min": 7
+  },
+  {
+   "n": "Pâtisserie-salon de thé ChouBeurrePomme",
+   "plaats": "Eymoutiers",
+   "info": "Patisserie, tearoom · €",
+   "lat": 45.73859,
+   "lng": 1.74409,
+   "score": "4,7",
+   "w": 7,
+   "web": "http://www.choubeurrepomme.com/",
+   "desc": "Ambachtelijke patisserie met tearoom, opgenomen in Gault&Millau als ‘artisan’. Ideaal voor taart, koffie of een zoete stop na de markt in Eymoutiers. Kindvriendelijk: ja. Reserveren niet nodig.",
+   "km": 4.1,
+   "min": 7
+  },
+  {
+   "n": "Auberge du Lac",
+   "plaats": "Châteauneuf-la-Forêt",
+   "info": "Auberge, traditioneel · €€",
+   "lat": 45.71161,
+   "lng": 1.60141,
+   "score": "4,2",
+   "w": 5,
+   "desc": "Herberg bij het meertje van Châteauneuf-la-Forêt, met traditionele keuken. Makkelijk te combineren met een wandeling rond het water. Kindvriendelijk: ja. Even bellen voor openingstijden.",
+   "km": 11.0,
+   "min": 13
+  },
+  {
+   "n": "Hôtel-Bistro Le Bellerive",
+   "plaats": "Peyrat-le-Château",
+   "info": "Bistro, terras aan het meer · €€",
+   "lat": 45.8159,
+   "lng": 1.77281,
+   "score": "4,1",
+   "w": 6,
+   "web": "http://www.lebellerive.net/",
+   "desc": "Hotel-bistro aan het meertje van Peyrat-le-Château, met terras aan het water en lunch en diner (zondag dicht). Ontspannen adres op 20 minuten van Junora. Kindvriendelijk: ja (spelletjes aanwezig). Halfpension alleen op reservering; in het seizoen dagelijks open.",
+   "km": 14.2,
+   "min": 17
+  },
+  {
+   "n": "L'Épicurien",
+   "plaats": "Peyrat-le-Château",
+   "info": "Frans, terroir · €€",
+   "lat": 45.81419,
+   "lng": 1.77353,
+   "score": "4,9",
+   "w": 8,
+   "web": "https://www.epicurien-peyrat.fr/",
+   "desc": "Klein restaurant in het centrum van Peyrat met huisgemaakte terroirkeuken van lokale producenten en een lunchformule rond € 17,50. Uitstekende reviews. Kindvriendelijk: ja (gezinslunches welkom). Reserveren aangeraden; maandag dicht.",
+   "km": 14.1,
+   "min": 17
+  },
+  {
+   "n": "Le Petit Creux",
+   "plaats": "Peyrat-le-Château",
+   "info": "Pizzeria, snack · €",
+   "lat": 45.81427,
+   "lng": 1.77377,
+   "score": "4,3",
+   "w": 5,
+   "desc": "Kleine pizzeria-snackbar in Peyrat-le-Château, handig voor pizza's om mee te nemen of snel te eten. Simpel en betaalbaar. Kindvriendelijk: ja. Reserveren niet nodig.",
+   "km": 14.1,
+   "min": 17
+  },
+  {
+   "n": "Le Bistrot de Steph",
+   "plaats": "Linards",
+   "info": "Bistro · €",
+   "lat": 45.70075,
+   "lng": 1.53217,
+   "score": "4,5",
+   "w": 5,
+   "desc": "Dorpsbistro in Linards met eenvoudige, goed gewaardeerde gerechten en dagmenu. Rustige stop richting Limoges. Kindvriendelijk: ja. Reserveren niet nodig.",
+   "km": 17.6,
+   "min": 21
+  },
+  {
+   "n": "La Barak'a (plage de Nergout)",
+   "plaats": "Beaumont-du-Lac",
+   "info": "Pizza, strandbar · €",
+   "lat": 45.78992,
+   "lng": 1.88297,
+   "score": "4,0",
+   "w": 7,
+   "desc": "Zomers strandrestaurant op het strand van Nergout aan het Lac de Vassivière, met pizza's, snacks en drankjes met uitzicht op het water. Perfect om te combineren met zwemmen. Kindvriendelijk: ja. Alleen in het seizoen open; reserveren meestal niet nodig.",
+   "km": 19.4,
+   "min": 23
+  },
+  {
+   "n": "Auberge Saint-Julien",
+   "plaats": "Saint-Julien-le-Petit",
+   "info": "Familierestaurant · €€",
+   "lat": 45.82317,
+   "lng": 1.7058,
+   "score": "4,5",
+   "w": 6,
+   "desc": "Dorpsherberg in het piepkleine Saint-Julien-le-Petit, tussen Eymoutiers en Peyrat, met terras en eenvoudige streekgerechten. Fijn rustig adres dicht bij Junora. Kindvriendelijk: ja. Even bellen voor openingstijden.",
+   "km": 19.8,
+   "min": 23
+  },
+  {
+   "n": "L'Escale 110 (Auphelle)",
+   "plaats": "Peyrat-le-Château",
+   "info": "Frans, terras aan het meer · €€",
+   "lat": 45.80609,
+   "lng": 1.84503,
+   "score": "3,8",
+   "w": 7,
+   "web": "https://www.l-escale-110-restaurant-peyrat-le-chateau.com/",
+   "desc": "Familierestaurant sinds 1955 direct aan het Lac de Vassivière bij Auphelle, met groot terras aan het water en ‘genereuze’ klassieke gerechten. Druk in de zomer, service wisselend volgens reviews, maar de plek is top. Kindvriendelijk: ja. Reserveren via de site of telefonisch.",
+   "km": 20.8,
+   "min": 25
+  },
+  {
+   "n": "Vassiviera – L'Encas Local",
+   "plaats": "Peyrat-le-Château",
+   "info": "Burgers, bar aan het meer · €€",
+   "lat": 45.80581,
+   "lng": 1.84861,
+   "score": "4,8",
+   "w": 8,
+   "web": "https://vassiviera.fr/",
+   "desc": "Bar-restaurant op het recreatieterrein Vassiviera bij Auphelle, met huisgemaakte Limousin-burgers, ijs en drankjes de hele dag en spelletjes voor groot en klein. Hoog gewaardeerd en heel geschikt na een stranddag. Kindvriendelijk: ja. Seizoensgebonden; reserveren voor maaltijden aangeraden.",
+   "km": 21.2,
+   "min": 25
+  },
+  {
+   "n": "Logis Hôtel La Caravelle",
+   "plaats": "Peyrat-le-Château",
+   "info": "Frans, regionaal · €€",
+   "lat": 45.80201,
+   "lng": 1.84509,
+   "score": "4,0",
+   "w": 6,
+   "web": "http://la-caravelle-vassiviere.fr/",
+   "desc": "Hotel-restaurant aan de haven van Auphelle met terras (50 plaatsen) en uitzicht over het meer; regionale keuken met Limousin-rund, eend en snoekbaars. In de zomer ook een crêperie-brasserie. Kindvriendelijk: ja (speelgoed aanwezig). Reserveren aangeraden.",
+   "km": 20.9,
+   "min": 25
+  },
+  {
+   "n": "Auberge de la Feuillade",
+   "plaats": "Faux-la-Montagne",
+   "info": "Auberge, terroir · €€",
+   "lat": 45.75033,
+   "lng": 1.93476,
+   "score": "4,5",
+   "w": 7,
+   "desc": "Landelijke herberg langs de D992 tussen Vassivière en Faux-la-Montagne, met eerlijke Limousijnse keuken. Rustig, authentiek plateau-adres. Kindvriendelijk: ja. Even bellen of reserveren is verstandig.",
+   "km": 24.6,
+   "min": 27
+  },
+  {
+   "n": "La Barrière",
+   "plaats": "Saint-Léonard-de-Noblat",
+   "info": "Frans, traditioneel · €",
+   "lat": 45.82942,
+   "lng": 1.48313,
+   "score": "4,5",
+   "w": 6,
+   "desc": "Eenvoudig traditioneel restaurant met dagkaart, aan de rand van Saint-Léonard. Goede prijs-kwaliteit voor een lunch tijdens een bezoek aan het middeleeuwse stadje. Kindvriendelijk: ja. Reserveren handig voor de lunch.",
+   "km": 25.5,
+   "min": 27
+  },
+  {
+   "n": "Le Restaureau",
+   "plaats": "Saint-Léonard-de-Noblat",
+   "info": "Frans, traditioneel · €€",
+   "lat": 45.83783,
+   "lng": 1.49198,
+   "score": "4,4",
+   "w": 6,
+   "web": "http://www.le-restaureau-87.fr/",
+   "desc": "Traditioneel restaurant tegenover het granieten stierenbeeld in Saint-Léonard, met huisgemaakte gerechten en Limousin-rund; schaduwrijk terras. Goed voor groepen en gezinnen. Kindvriendelijk: ja. Zondag dicht; reserveren aangeraden.",
+   "km": 25.2,
+   "min": 28
+  },
+  {
+   "n": "Logis Le Relais Saint-Jacques",
+   "plaats": "Saint-Léonard-de-Noblat",
+   "info": "Frans, regionaal · €€",
+   "lat": 45.83915,
+   "lng": 1.49011,
+   "score": "4,3",
+   "w": 6,
+   "web": "https://www.logishotels.com/fr/hotel/-5195?partid=1535",
+   "desc": "Hotel-restaurant aan de boulevard van Saint-Léonard (pelgrimsroute naar Compostela), met seizoensgebonden regionale keuken op basis van producten van lokale handelaren. Kindvriendelijk: ja. Reserveren aangeraden.",
+   "km": 25.6,
+   "min": 28
+  },
+  {
+   "n": "Le Pizzaiolo",
+   "plaats": "Saint-Léonard-de-Noblat",
+   "info": "Pizzeria · €",
+   "lat": 45.83698,
+   "lng": 1.49198,
+   "score": "5,0",
+   "w": 6,
+   "web": "http://www.le-pizzaiolo-stleo.com/",
+   "desc": "Pizzeria aan de Avenue du Champ de Mars, voor pizza ter plekke of om mee te nemen. Top-reviews, makkelijk met kinderen. Kindvriendelijk: ja. Reserveren niet nodig.",
+   "km": 25.2,
+   "min": 28
+  },
+  {
+   "n": "L'Entre Potes",
+   "plaats": "Chamberet",
+   "info": "Bistro · €",
+   "lat": 45.58241,
+   "lng": 1.72096,
+   "score": "4,7",
+   "w": 5,
+   "desc": "Bar-bistro aan de marktplaats van Chamberet met eenvoudige, goed gewaardeerde gerechten. Handig bij een uitstapje naar het Arboretum van Chamberet. Kindvriendelijk: ja. Reserveren niet nodig.",
+   "km": 26.5,
+   "min": 28
+  },
+  {
+   "n": "Les Trois Saveurs d'Asie",
+   "plaats": "Saint-Léonard-de-Noblat",
+   "info": "Aziatisch · €€",
+   "lat": 45.83838,
+   "lng": 1.49025,
+   "score": "4,9",
+   "w": 6,
+   "web": "http://www.les3saveursdasie.fr/",
+   "desc": "Pan-Aziatisch restaurant in het centrum van Saint-Léonard, met uitstekende reviews. Leuke afwisseling als de kinderen even geen Franse keuken willen. Kindvriendelijk: ja. Reserveren in het weekend.",
+   "km": 25.4,
+   "min": 29
+  },
+  {
+   "n": "Le Bistro du Lac (La Jassine)",
+   "plaats": "Royère-de-Vassivière",
+   "info": "Pizzeria, bistro · €€",
+   "lat": 45.81165,
+   "lng": 1.89936,
+   "score": "4,5",
+   "w": 7,
+   "desc": "Populaire pizzeria-bistro aan de oostoever van het Lac de Vassivière bij La Jassine, met ruim 800 Google-reviews. Fijne plek voor pizza met het hele gezin na een dag aan het meer. Kindvriendelijk: ja. Seizoensgebonden (buiten het seizoen dicht); in de zomer reserveren.",
+   "km": 26.8,
+   "min": 30
+  },
+  {
+   "n": "L'Assiette creuse",
+   "plaats": "Royère-de-Vassivière",
+   "info": "Frans, creatief · €€",
+   "lat": 45.81205,
+   "lng": 1.8987,
+   "score": "4,5",
+   "w": 7,
+   "web": "https://dousto.fr/resto/lassiette-creuse",
+   "desc": "Restaurant aan de oever van het meer bij La Jassine van chef Loïc Bord (12 jaar Auberge du Compeix), met verfijnde maar betaalbare gerechten zoals Limousin-entrecôte; dagmenu rond € 16. Terras met lounge. Kindvriendelijk: ja. Reserveren aangeraden.",
+   "km": 26.9,
+   "min": 30
+  },
+  {
+   "n": "L'Atelier",
+   "plaats": "Royère-de-Vassivière",
+   "info": "Frans, bistro · €€",
+   "lat": 45.84129,
+   "lng": 1.91135,
+   "score": "4,5",
+   "w": 7,
+   "desc": "Geliefd dorpsrestaurant aan de Place de la Mayade in Royère, met bijna 900 Google-reviews en een levendige, gemoedelijke sfeer. Goede tussenstop op een rondje om het meer. Kindvriendelijk: ja. Reserveren in de zomer aangeraden.",
+   "km": 28.7,
+   "min": 32
+  },
+  {
+   "n": "Restaurant de l'Hôtel du Lac",
+   "plaats": "Treignac",
+   "info": "Frans · €€",
+   "lat": 45.55501,
+   "lng": 1.81078,
+   "score": "4,9",
+   "w": 7,
+   "desc": "Restaurant van het Hôtel du Lac aan de route de Guéret, vlak bij het Lac des Bariousses. Zeer goede reviews voor de keuken. Kindvriendelijk: ja. Reserveren aangeraden.",
+   "km": 31.8,
+   "min": 32
+  },
+  {
+   "n": "Treignac Plage Restaurant",
+   "plaats": "Treignac",
+   "info": "Strandrestaurant · €€",
+   "lat": 45.56012,
+   "lng": 1.81469,
+   "score": "4,0",
+   "w": 7,
+   "web": "https://treignac-plage.fr/",
+   "desc": "Restaurant-bar-snack-ijssalon aan het strand van het Lac des Bariousses (opvolger van Le Barriou's), met dagmenu door de week rond € 19. Ideaal na het zwemmen. Kindvriendelijk: ja. Online reserveren via de site.",
+   "km": 31.1,
+   "min": 32
+  },
+  {
+   "n": "Logis Hôtel La Brasserie",
+   "plaats": "Treignac",
+   "info": "Frans, regionaal · €€",
+   "lat": 45.537,
+   "lng": 1.80238,
+   "score": "4,6",
+   "w": 7,
+   "web": "https://www.logishotels.com/fr/hotel/-14961?partid=1535",
+   "desc": "Hotel-restaurant net buiten Treignac met ruim 1.100 Google-reviews; klassieke Corrèzer keuken in een landelijke omgeving. Mooi te combineren met een bezoek aan het oude Treignac. Kindvriendelijk: ja. Reserveren aangeraden.",
+   "km": 34.3,
+   "min": 35
+  },
+  {
+   "n": "Chez Nathalie",
+   "plaats": "Bourganeuf",
+   "info": "Frans, huisgemaakt · €",
+   "lat": 45.95266,
+   "lng": 1.7594,
+   "score": "4,8",
+   "w": 7,
+   "web": "https://www.chez-nathalie-restaurant-bourganeuf.fr/",
+   "desc": "Dorpsrestaurant ‘waar met hart gekookt wordt’: verse lokale producten, pizza's en Creusoise specialiteiten; dagformule € 16. Lunch dagelijks (behalve zondag), diner vrijdag en zaterdag. Kindvriendelijk: ja. Reserveren via de site.",
+   "km": 32.9,
+   "min": 36
+  },
+  {
+   "n": "Auberge de l'Atre",
+   "plaats": "Bourganeuf",
+   "info": "Auberge, traditioneel · €€",
+   "lat": 45.95292,
+   "lng": 1.75224,
+   "score": "4,2",
+   "w": 5,
+   "desc": "Hotel-herberg in Bourganeuf met traditionele Franse keuken. Degelijk adres voor een lunch tijdens een bezoek aan de Tour Zizim. Kindvriendelijk: ja. Even bellen voor openingstijden.",
+   "km": 33.3,
+   "min": 36
+  },
+  {
+   "n": "Bois Tordu",
+   "plaats": "Montboucher",
+   "info": "Frans, épicerie · €€",
+   "lat": 45.94603,
+   "lng": 1.67968,
+   "score": "4,6",
+   "w": 7,
+   "web": "http://www.bois-tordu.fr/",
+   "desc": "Restaurant, kruidenier én koffiebranderij op het platteland bij Bourganeuf. Lunch elke dag, diner op vrijdag en zaterdag; wisselende dag- en weekendmenu's. Kindvriendelijk: ja. Reserveren aangeraden.",
+   "km": 39.2,
+   "min": 41
+  },
+  {
+   "n": "Les Petits Ventres",
+   "plaats": "Limoges",
+   "info": "Frans, Limousin · €€",
+   "lat": 45.82865,
+   "lng": 1.25785,
+   "score": "4,7",
+   "w": 8,
+   "web": "https://dousto.fr/resto/les-petits-ventres/",
+   "desc": "Institutie in een vakwerkhuis in de middeleeuwse Rue de la Boucherie, met Limousin-rund, kalfszwezerik en huisgemaakte Limousijnse keuken; lunchformules € 19–25. Kindvriendelijk: ja. Reserveren sterk aangeraden; zondag en maandag dicht.",
+   "km": 40.3,
+   "min": 46
+  },
+  {
+   "n": "Le Bouillon Limousin",
+   "plaats": "Limoges",
+   "info": "Bouillon, Frans · €",
+   "lat": 45.83047,
+   "lng": 1.26461,
+   "score": "4,8",
+   "w": 7,
+   "desc": "Bouillon-restaurant in het centrum van Limoges met Franse klassiekers voor kleine prijzen; Gault&Millau ‘Table Gourmande’ (11/20). Snel, gezellig en betaalbaar met een gezin. Kindvriendelijk: ja. Reserveren handig.",
+   "km": 41.6,
+   "min": 46
+  },
+  {
+   "n": "La Cuisine du Cloître",
+   "plaats": "Limoges",
+   "info": "Modern, Michelin-selectie · €€",
+   "lat": 45.82962,
+   "lng": 1.26575,
+   "score": "4,5",
+   "w": 7,
+   "web": "http://la-cuisine-du-cloitre.fr/",
+   "desc": "Moderne keuken in het centrum van Limoges, geselecteerd door de Guide Michelin en met 12,5/20 bij Gault&Millau. Mooi adres voor een avondje uit zonder kinderen. Kindvriendelijk: matig. Reserveren nodig.",
+   "km": 41.6,
+   "min": 47
+  },
+  {
+   "n": "Martin Comptoir",
+   "plaats": "Limoges",
+   "info": "Modern, Michelin-selectie · €€€",
+   "lat": 45.82916,
+   "lng": 1.2574,
+   "score": "4,8",
+   "w": 8,
+   "web": "http://www.martincomptoir.fr/",
+   "desc": "Hedendaagse Franse keuken met seizoensproducten, geselecteerd door de Guide Michelin en aanbevolen door Gault&Millau (12,5/20). Er is ook een kindermenu. Kindvriendelijk: ja. Reserveren nodig; zondag en maandag dicht.",
+   "km": 40.6,
+   "min": 47
+  },
+  {
+   "n": "L'Aparté",
+   "plaats": "Limoges",
+   "info": "Modern, Michelin-selectie · €€",
+   "lat": 45.83279,
+   "lng": 1.25908,
+   "score": "4,7",
+   "w": 7,
+   "web": "https://www.laparte-limoges.fr/",
+   "desc": "Moderne bistronomie aan de Boulevard Carnot, geselecteerd door de Guide Michelin en Gault&Millau (11/20). Goede prijs-kwaliteit voor een verfijnde lunch. Kindvriendelijk: matig. Reserveren aangeraden.",
+   "km": 41.9,
+   "min": 47
+  },
+  {
+   "n": "Le Cheverny",
+   "plaats": "Limoges",
+   "info": "Gastronomisch · €€€",
+   "lat": 45.82425,
+   "lng": 1.25755,
+   "score": "4,6",
+   "w": 7,
+   "web": "http://lecheverny.fr/",
+   "desc": "Gastronomisch restaurant met open keuken, terras en Limousijnse seizoensproducten; Gault&Millau 12/20. Voor een feestelijk etentje. Kindvriendelijk: matig. Reserveren online; maandag dicht, zaterdag alleen diner.",
+   "km": 40.5,
+   "min": 47
+  },
+  {
+   "n": "Chez Françoise",
+   "plaats": "Meymac",
+   "info": "Frans, Corrèze · €€",
+   "lat": 45.53678,
+   "lng": 2.14526,
+   "score": "4,4",
+   "w": 7,
+   "desc": "Bekend adres in Meymac (ook herberg) met stevige Corrèzer streekkeuken en ruim 500 reviews. Echt een plek voor het Limousin-gevoel. Kindvriendelijk: ja. Reserveren aangeraden.",
+   "km": 52.3,
+   "min": 51
+  },
+  {
+   "n": "Crêperie Le Beffroi",
+   "plaats": "Meymac",
+   "info": "Crêperie · €",
+   "lat": 45.53617,
+   "lng": 2.14653,
+   "score": "4,7",
+   "w": 7,
+   "desc": "Crêperie aan de Grand Rue van het mooie stadje Meymac, met galettes en zoete crêpes. Ideaal met kinderen, bv. na het Centre d'Art Contemporain. Kindvriendelijk: ja. In de zomer reserveren.",
+   "km": 52.4,
+   "min": 52
+  },
+  {
+   "n": "La Gondole",
+   "plaats": "Meymac",
+   "info": "Pizzeria · €",
+   "lat": 45.53583,
+   "lng": 2.14733,
+   "score": "4,6",
+   "w": 6,
+   "desc": "Pizzeria aan de Place de la Croix in Meymac, populair bij families. Kindvriendelijk: ja. Reserveren in het weekend aangeraden.",
+   "km": 52.8,
+   "min": 52
+  },
+  {
+   "n": "Le Bistrot des Cath",
+   "plaats": "Meymac",
+   "info": "Bistro, bar · €",
+   "lat": 45.53509,
+   "lng": 2.14726,
+   "score": "4,5",
+   "w": 5,
+   "desc": "Gezellige bar-bistro in het oude centrum van Meymac, tot laat open. Eenvoudige gerechten in een levendige sfeer. Kindvriendelijk: ja (overdag). Reserveren niet nodig.",
+   "km": 52.7,
+   "min": 52
+  },
+  {
+   "n": "La Chapelle Saint-Martin",
+   "plaats": "Nieul",
+   "info": "Michelin 1★ · €€€€",
+   "lat": 45.89225,
+   "lng": 1.17824,
+   "score": "4,5",
+   "w": 8,
+   "web": "http://www.chapellesaintmartin.com/",
+   "desc": "Enige Michelin-sterrenrestaurant van de Haute-Vienne (1★, Gault&Millau 14/20), in een landhuis met park in Saint-Martin-du-Fault, van chef Gilles Dudognon. Topadres voor een speciale avond, ruim een uur van Junora. Kindvriendelijk: nee (meer iets voor ouders). Reserveren noodzakelijk.",
+   "km": 51.5,
+   "min": 57
+  },
+  {
+   "n": "Restaurant Ekaina",
+   "plaats": "Égletons",
+   "info": "Modern, Michelin-selectie · €€",
+   "lat": 45.40621,
+   "lng": 2.0476,
+   "score": "4,5",
+   "w": 6,
+   "web": "http://www.restaurant-ekaina.fr/",
+   "desc": "Moderne keuken in Égletons, geselecteerd door de Guide Michelin. Handig als tussenstop richting de Gorges de la Dordogne. Kindvriendelijk: matig. Reserveren aangeraden.",
+   "km": 59.4,
+   "min": 59
+  },
+  {
+   "n": "Hôtel Le France",
+   "plaats": "Aubusson",
+   "info": "Gastronomisch, brasserie · €€€",
+   "lat": 45.95586,
+   "lng": 2.16747,
+   "score": "4,2",
+   "w": 6,
+   "web": "https://www.aubussonlefrance.com/",
+   "desc": "Hotel in het tapijtstadje Aubusson met een gastronomische tafel én brasserie Le Petit France, onder chef Benoît Corjon (ex-Hôtel de Crillon); Gault&Millau ‘Table Gourmande’. Mooi te combineren met de Cité de la Tapisserie. Kindvriendelijk: ja (brasserie). Reserveren aangeraden.",
+   "km": 58.3,
+   "min": 60
+  },
+  {
+   "n": "Inspyration",
+   "plaats": "Brive-la-Gaillarde",
+   "info": "Modern, Bib Gourmand · €€",
+   "lat": 45.17783,
+   "lng": 1.52795,
+   "score": "4,9",
+   "w": 6,
+   "web": "https://restaurant-inspyration.fr/",
+   "desc": "Eco-verantwoorde gastronomie met lokale producenten en moderne fusion-invloeden; Bib Gourmand van Michelin en 13/20 bij Gault&Millau. Lunch di–za, diner vr–za. Kindvriendelijk: matig. Reserveren nodig.",
+   "km": 87.1,
+   "min": 70
+  },
+  {
+   "n": "Les 7",
+   "plaats": "Tulle",
+   "info": "Modern, Bib Gourmand · €€",
+   "lat": 45.26927,
+   "lng": 1.77242,
+   "score": "4,8",
+   "w": 7,
+   "web": "http://restaurant-les7.fr/",
+   "desc": "Moderne bistronomie aan de kade van de Corrèze in Tulle, met een Bib Gourmand van Michelin (goede kwaliteit voor een redelijke prijs). Ruim een uur rijden. Kindvriendelijk: matig. Reserveren nodig.",
+   "km": 72.1,
+   "min": 72
+  },
+  {
+   "n": "Le BO (Bouche à Oreille)",
+   "plaats": "Tulle",
+   "info": "Traditioneel, Bib Gourmand · €€",
+   "lat": 45.26886,
+   "lng": 1.76965,
+   "score": "4,7",
+   "w": 7,
+   "web": "http://www.leboucheaoreille-tulle.com/",
+   "desc": "Traditionele keuken met Bib Gourmand in Tulle, populair en betaalbaar. Te combineren met een bezoek aan het stadje of de accordeonfabriek. Kindvriendelijk: ja. Reserveren aangeraden.",
+   "km": 72.1,
+   "min": 73
+  },
+  {
+   "n": "Château du Theil – Restaurant Le Tilleul",
+   "plaats": "Ussel",
+   "info": "Modern, Michelin-selectie · €€",
+   "lat": 45.55966,
+   "lng": 2.32607,
+   "score": "4,7",
+   "w": 7,
+   "web": "http://www.chateaudutheil.com/",
+   "desc": "Restaurant in een kasteelhotel bij Ussel, geselecteerd door de Guide Michelin, met een keuken die sterk leunt op lokale producenten. Sfeervolle kasteelsetting op ruim een uur van Junora. Kindvriendelijk: ja. Reserveren aangeraden.",
+   "km": 72.1,
+   "min": 74
+  },
+  {
+   "n": "La Table d'Olivier",
+   "plaats": "Brive-la-Gaillarde",
+   "info": "Michelin 1★ · €€€",
+   "lat": 45.15894,
+   "lng": 1.53094,
+   "score": "4,8",
+   "w": 7,
+   "desc": "Restaurant met één Michelin-ster in het centrum van Brive, met moderne keuken. Ongeveer 1 uur 20 rijden, dus vooral als je toch richting Collonges-la-Rouge of de Dordogne gaat. Kindvriendelijk: nee. Reserveren noodzakelijk.",
+   "km": 89.4,
+   "min": 75
+  }
+ ],
+ "wijn": [
+  {
+   "n": "ChouBeurrePomme",
+   "plaats": "Eymoutiers",
+   "info": "Patisserie · chocolade · ijs",
+   "lat": 45.7386,
+   "lng": 1.7441,
+   "score": "–",
+   "w": 8,
+   "web": "https://www.choubeurrepomme.com/",
+   "desc": "Ambachtelijke patisserie, chocolaterie en tearoom in het centrum van Eymoutiers, op 3 km van Junora, met zelfgemaakt ijs en vooral seizoens- en lokale ingrediënten. Ideaal voor taartjes of een ijsje na de markt; maandag dicht, zondag alleen 's ochtends.",
+   "km": 4.1,
+   "min": 7
+  },
+  {
+   "n": "La Ferme de Vassivière",
+   "plaats": "Lac de Vassivière (noordoostkant)",
+   "info": "Boerderij · geitenkaas",
+   "lat": 45.83647,
+   "lng": 1.9112,
+   "score": "–",
+   "w": 7,
+   "desc": "Biologische geitenboerderij vlak bij het Lac de Vassivière, van Johanna Drouin, met rauwmelkse geitenkaasjes (crottins en 'chèvrefeuilles', vers of halfdroog). Leuk te combineren met een stranddag aan het meer; bel even vooraf voor verkoop op de boerderij.",
+   "km": 29.2,
+   "min": 33
+  },
+  {
+   "n": "Chocolats Borzeix-Besse",
+   "plaats": "Treignac",
+   "info": "Chocolatier",
+   "lat": 45.5363,
+   "lng": 1.79289,
+   "score": "–",
+   "w": 8,
+   "web": "https://www.chocolats-borzeix-besse.fr/",
+   "desc": "Familiechocolatier, in 1909 in Treignac opgericht en nog steeds in handen van dezelfde familie (label Entreprise du Patrimoine Vivant). In de oorspronkelijke winkel aan de Avenue Léon Vacher koop je bonbons, repen, biscuits en confituren; zondag en maandag gesloten.",
+   "km": 35.1,
+   "min": 37
+  },
+  {
+   "n": "Le Rucher Sauvage",
+   "plaats": "Lestards",
+   "info": "Imker · honing",
+   "lat": 45.53967,
+   "lng": 1.85726,
+   "score": "–",
+   "w": 6,
+   "desc": "Imkerij op het plateau bij Treignac met berghoning en ééndrachtige honing (kastanje, linde, acacia, paardenbloem), peperkoek en andere honingproducten, deels biologisch. De zelfbedieningswinkel aan de boerderij is elke dag open; bezoek en proeverij mogelijk.",
+   "km": 40.3,
+   "min": 44
+  },
+  {
+   "n": "1000 Cabosses",
+   "plaats": "Vallière",
+   "info": "Chocolatier",
+   "lat": 45.90676,
+   "lng": 2.03619,
+   "score": "–",
+   "w": 6,
+   "web": "https://chocolaterie1000cabosses.fr/1-accueil/",
+   "desc": "Kleine ambachtelijke chocolaterie op het plateau van de Creuse, van een oud-scheikundeleraar die alles zelf maakt, waar mogelijk met lokale ingrediënten. Winkel in Vallière (volgens OSM di–za eind van de middag open) en op markten in de Creuse.",
+   "km": 43.7,
+   "min": 45
+  },
+  {
+   "n": "Brasserie BRÂM",
+   "plaats": "Saint-Laurent-les-Églises",
+   "info": "Brouwerij · bio",
+   "lat": 45.95399,
+   "lng": 1.50757,
+   "score": "–",
+   "w": 5,
+   "web": "https://brasseriebram.org",
+   "desc": "Kleine coöperatieve biobrouwerij in de Monts d'Ambazac, met mout uit de regio en vooral Franse hop: blond, wit, bruin en een IPA. Bel of mail vooraf voor verkoop aan huis.",
+   "km": 42.2,
+   "min": 48
+  },
+  {
+   "n": "Saveurs Fermières",
+   "plaats": "Limoges",
+   "info": "Boerenwinkel · Limousin",
+   "lat": 45.84569,
+   "lng": 1.25763,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.saveurs-fermieres.fr/",
+   "desc": "Coöperatieve winkel van Limousin-boeren met vlees (waaronder Limousin-rund), kaas, zuivel, groente, fruit en brood rechtstreeks van de producenten. Handig om in één keer streekproducten in te slaan als je in Limoges bent; er is een tweede winkel aan de Rue de la Mauvendière.",
+   "km": 43.3,
+   "min": 48
+  },
+  {
+   "n": "Brasserie de la Vézère",
+   "plaats": "Uzerche",
+   "info": "Brouwerij · biobier",
+   "lat": 45.42752,
+   "lng": 1.56444,
+   "score": "–",
+   "w": 7,
+   "web": "http://www.brasserie-vezere.fr/",
+   "desc": "Biologische microbrouwerij (sinds 2013) in een oude papierfabriek aan de Vézère, met tapbier naast de gistingstanks en een terras aan de rivier. Er is ook een winkeltje met lokale producten en limonade, en op donderdagavond foodtrucks; zondag gesloten.",
+   "km": 52.6,
+   "min": 51
+  },
+  {
+   "n": "Brasserie des Anges",
+   "plaats": "Chamboulive",
+   "info": "Brouwerij",
+   "lat": 45.43271,
+   "lng": 1.7045,
+   "score": "–",
+   "w": 6,
+   "web": "https://brasseriedesanges.com/",
+   "desc": "Ambachtelijke brouwerij aan de voet van de Monédières die op houtvuur brouwt en in eikenhouten vaten laat gisten, met ruim tien bieren (ook met Occitaanse namen). Rondleiding van ongeveer een uur met proeverij alleen op afspraak.",
+   "km": 52.4,
+   "min": 54
+  },
+  {
+   "n": "Domaine des Gabies",
+   "plaats": "Verneuil-sur-Vienne",
+   "info": "Wijndomein · IGP Haute-Vienne",
+   "lat": 45.8372,
+   "lng": 1.13254,
+   "score": "–",
+   "w": 7,
+   "web": "https://domainedesgabies.com/",
+   "desc": "Een zeldzaamheid: een biologisch wijndomein in de Haute-Vienne, op de zonnige hellingen van Verneuil, met rode, witte, rosé en mousserende wijn (IGP Haute-Vienne) en druivensap voor de kinderen. Proeverijen en wandelingen door de wijngaard, verkoop op het domein.",
+   "km": 55.1,
+   "min": 59
+  },
+  {
+   "n": "Distillerie de la Diège",
+   "plaats": "Égletons",
+   "info": "Distilleerderij · likeuren",
+   "lat": 45.40257,
+   "lng": 2.04779,
+   "score": "–",
+   "w": 6,
+   "desc": "Al meer dan zestig jaar ambachtelijke likeurstokerij met als specialiteit het gentiaanaperitief 'La Diège', plus likeuren van kastanje, bosbes en hazelnoot, eaux-de-vie en natuurlijke siropen. Die siropen zijn ook leuk voor de kinderen.",
+   "km": 60.0,
+   "min": 59
+  },
+  {
+   "n": "Les Vergers de Leycuras",
+   "plaats": "Concèze",
+   "info": "Fruitboerderij · appelsap",
+   "lat": 45.3841,
+   "lng": 1.34134,
+   "score": "–",
+   "w": 8,
+   "desc": "Kleine fruit- en Limousin-veeboerderij bij Pompadour met appels, peren, rood fruit en kastanjes, verwerkt tot appelsap, confituur, likeur en sorbets. Op reservering kun je de boerderij bezoeken en zelf plukken, en in het seizoen is er een boerderij-goûter met crêpes en tartines: leuk met kinderen.",
+   "km": 62.9,
+   "min": 65
+  },
+  {
+   "n": "Coteaux de la Vézère (Domaine du Saillant)",
+   "plaats": "Allassac",
+   "info": "Wijndomein · AOC Corrèze",
+   "lat": 45.27177,
+   "lng": 1.4573,
+   "score": "–",
+   "w": 7,
+   "web": "https://www.coteaux-vezere.fr/",
+   "desc": "Een groep liefhebbers bracht vanaf 2003 de oude leisteenwijngaarden van Allassac en Voutezac weer tot leven, waar de monniken van Cluny vroeger hun wijn haalden. Witte chenin, rood en rosé onder AOC Corrèze 'Coteaux de la Vézère', te proeven in de wijnkelder midden tussen de wijnstokken.",
+   "km": 87.4,
+   "min": 73
+  },
+  {
+   "n": "Distillerie Denoix",
+   "plaats": "Brive-la-Gaillarde",
+   "info": "Distilleerderij · notenlikeur",
+   "lat": 45.15647,
+   "lng": 1.53267,
+   "score": "–",
+   "w": 8,
+   "web": "https://www.denoix.com",
+   "desc": "Likeurstokerij uit 1839 in hartje Brive (Entreprise du Patrimoine Vivant), bekend om de notenlikeuren, de Quinquinoix en de paarse mosterd van Brive. Gratis proeverij in de 19e-eeuwse distilleerderij; half juli worden de groene noten gekneusd en geperst. Di–za open.",
+   "km": 89.8,
+   "min": 75
+  },
+  {
+   "n": "Le Moulin de la Vie Contée",
+   "plaats": "Ligneyrac",
+   "info": "Notenoliemolen",
+   "lat": 45.06071,
+   "lng": 1.61791,
+   "score": "–",
+   "w": 8,
+   "web": "https://laviecontee.fr",
+   "desc": "Notenkwekers en molenaars tussen Collonges-la-Rouge en Turenne, met uitzicht op het kasteel van Turenne. Proef gratis AOP-notenolie, groene notenwijn en chocoladenoten, en in de zomer kun je op donderdagmiddag een echte persing bijwonen.",
+   "km": 110.4,
+   "min": 91
+  },
+  {
+   "n": "Boutique Distillerie des Terres Rouges",
+   "plaats": "Collonges-la-Rouge",
+   "info": "Distilleerderij · likeuren",
+   "lat": 45.06074,
+   "lng": 1.65429,
+   "score": "–",
+   "w": 7,
+   "desc": "Winkel van de distilleerderij midden in het rode 'plus beau village' Collonges-la-Rouge, met eigen sterke drank, fruitlikeuren, siropen en mosterd, plus notenolie, honing en notenkoekjes. In de gewelfde kelder staat een distilleerketel die je kunt bekijken.",
+   "km": 111.5,
+   "min": 91
+  },
+  {
+   "n": "Le Clos des Quatre Croix",
+   "plaats": "Saillac",
+   "info": "Wijndomein · vin paillé",
+   "lat": 45.03457,
+   "lng": 1.63427,
+   "score": "–",
+   "w": 7,
+   "desc": "Kleine producent van vin paillé de Corrèze die minstens 36 maanden op eikenhout rijpt. Je bezoekt de kelder met uitleg en proeverij, en hebt een panoramisch uitzicht over het bekken van Meyssac, Collonges-la-Rouge en de bergen van de Cantal.",
+   "km": 112.1,
+   "min": 95
+  },
+  {
+   "n": "Brasserie Corrézienne",
+   "plaats": "Marcillac-la-Croze",
+   "info": "Brouwerij · bar",
+   "lat": 45.0367,
+   "lng": 1.73194,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.brasserie-correzienne.com",
+   "desc": "Ambachtelijke brouwerij met vaste, seizoens- en speciaalbieren, in flessen en fusten. In juli en augustus is de bar ma–za vanaf 15.00 uur open, op do–za tot 22.00 uur; daarbuiten verkoop op werkdagen 's middags.",
+   "km": 115.9,
+   "min": 96
+  },
+  {
+   "n": "Fromagerie Duroux",
+   "plaats": "Rilhac-Xaintrie",
+   "info": "Kaasmakerij",
+   "lat": 45.1662,
+   "lng": 2.19865,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.fromagerie-duroux.fr",
+   "desc": "Familiekaasmakerij en -affineur sinds 1936, met Cantal AOP, Salers AOP en eigen kazen zoals de Tome de Rilhac en de Pavé Corrézien, gemaakt met melk van lokale boeren. Winkel ma–za open, in de zomer doorlopend tot 18.30 uur.",
+   "km": 100.6,
+   "min": 97
+  },
+  {
+   "n": "Cave viticole de Branceilles (1001 Pierres)",
+   "plaats": "Branceilles",
+   "info": "Wijncoöperatie · vin paillé",
+   "lat": 45.011,
+   "lng": 1.70922,
+   "score": "–",
+   "w": 8,
+   "web": "https://www.1001-pierres.com",
+   "desc": "Coöperatie van wijnboeren die op witte kalksteen een vergeten wijngaard nieuw leven inblies, met de '1001 Pierres'-wijnen en vin passerillé. De chai bezoek je vrij en het proeven is gratis (ma–za); vanaf de kelder loopt een bewegwijzerde wandeling van 6,5 km door de wijngaard.",
+   "km": 119.8,
+   "min": 102
+  },
+  {
+   "n": "Vignes et Vergers de Corrèze",
+   "plaats": "Végennes",
+   "info": "Boerderij · vin paillé · noten",
+   "lat": 44.9599,
+   "lng": 1.74009,
+   "score": "–",
+   "w": 7,
+   "web": "https://www.vignesetvergersdecorreze.fr",
+   "desc": "Boerderij van Myriam en Benjamin met vin paillé (rood en wit), biologische noten, hazelnoten, amandelen en notenolie, en in de zomer perziken en nectarines. Gratis proeverij, en van half juni tot half september rondleidingen op dinsdag om 14.00 uur; bel buiten het seizoen even vooraf.",
+   "km": 124.2,
+   "min": 102
+  },
+  {
+   "n": "Ferme de Mastral",
+   "plaats": "Sioniac",
+   "info": "Boerderij · vin paillé",
+   "lat": 44.9825,
+   "lng": 1.81833,
+   "score": "–",
+   "w": 6,
+   "desc": "Familieboerderij in het zuiden van de Corrèze met eigen vin paillé (rood en wit) en noten, cerneaux en notenolie, rechtstreeks van de producent. Bel vooraf, dan weet je zeker dat er iemand is.",
+   "km": 126.5,
+   "min": 109
+  }
+ ],
+ "markt": [
+  {
+   "n": "Marché d'Eymoutiers (+ foire)",
+   "plaats": "Eymoutiers",
+   "info": "Weekmarkt · zaterdag",
+   "lat": 45.73912,
+   "lng": 1.74137,
+   "score": "–",
+   "w": 8,
+   "web": "https://www.mairie-eymoutiers.fr",
+   "desc": "Op 3 km van Junora: elke zaterdagochtend (ca. 8–13 uur) markt op de Place Stalingrad, met groente, kaas, brood en vlees van boeren uit de buurt. Op de 1e en 3e donderdag van de maand is er ook de traditionele foire, die nog groter is. Handig voor je weekboodschappen; ga vroeg, dan kun je daarna nog een croissant halen in het stadje.",
+   "km": 4.0,
+   "min": 6
+  },
+  {
+   "n": "Marché artisanal de l'été",
+   "plaats": "Eymoutiers",
+   "info": "Ambachtsmarkt · wo juli–aug",
+   "lat": 45.73873,
+   "lng": 1.74144,
+   "score": "–",
+   "w": 6,
+   "desc": "Zomerse markt met lokale makers (keramiek, hout, sieraden, textiel) op de Avenue de la Paix. In 2025 was het elke woensdag van eind juli tot half augustus, van 10 tot 18 uur. Leuk voor een souvenir; check de actuele data bij het office de tourisme in Eymoutiers.",
+   "km": 3.9,
+   "min": 6
+  },
+  {
+   "n": "Bourse aux Minéraux, Fossiles et pierres taillées",
+   "plaats": "Eymoutiers",
+   "info": "Mineralenbeurs · eind juli",
+   "lat": 45.73633,
+   "lng": 1.74162,
+   "score": "–",
+   "w": 6,
+   "desc": "Jaarlijkse mineralen- en fossielenbeurs in de salle polyvalente aan de Boulevard Lénine; in 2026 was het de 42e editie (31 juli–2 augustus). Kinderen kunnen hier voor weinig geld een glinsterend steentje of fossiel uitzoeken. Past mooi bij een bezoek aan het mineralogisch museum van Eymoutiers.",
+   "km": 4.2,
+   "min": 6
+  },
+  {
+   "n": "Vide-grenier de l'été",
+   "plaats": "Eymoutiers",
+   "info": "Rommelmarkt · 15 augustus",
+   "lat": 45.73925,
+   "lng": 1.74251,
+   "score": "–",
+   "w": 6,
+   "desc": "Grote zomerrommelmarkt door de straatjes van Eymoutiers, op 15 augustus (feestdag in Frankrijk). Veel kraampjes, dus fijn snuffelen naar Frans servies, speelgoed en curiosa. Kom 's ochtends vroeg; na de middag is het beste weg.",
+   "km": 4.0,
+   "min": 6
+  },
+  {
+   "n": "Marché de Peyrat-le-Château",
+   "plaats": "Peyrat-le-Château",
+   "info": "Weekmarkt · donderdag",
+   "lat": 45.81477,
+   "lng": 1.77224,
+   "score": "–",
+   "w": 6,
+   "desc": "Kleine weekmarkt op donderdagochtend in het centrum van Peyrat-le-Château, op weg naar het meer van Vassivière. Je vindt er groente, kaas en streekproducten. Combineer het met een duik bij het strand van Auphelle, een kwartiertje verderop.",
+   "km": 14.1,
+   "min": 17
+  },
+  {
+   "n": "Marchés estivaux de Nergout",
+   "plaats": "Beaumont-du-Lac",
+   "info": "Zomermarkt · wo juli–aug",
+   "lat": 45.78592,
+   "lng": 1.87926,
+   "score": "–",
+   "w": 7,
+   "desc": "Elke woensdagochtend in juli en augustus (ca. 8.30–13 uur) markt op het recreatieterrein van Nergout, direct aan het meer van Vassivière. Producenten, ambachtslieden en een relaxte vakantiesfeer. Daarna kun je op het strandje van Nergout blijven zwemmen.",
+   "km": 19.1,
+   "min": 23
+  },
+  {
+   "n": "Marchés nocturnes de Nergout",
+   "plaats": "Beaumont-du-Lac",
+   "info": "Avondmarkt · 2 vrijdagen zomer",
+   "lat": 45.78989,
+   "lng": 1.88275,
+   "score": "–",
+   "w": 8,
+   "desc": "Avondmarkt met boeren, makers en eetkraampjes aan het meer, met een concert erbij; in 2026 op vrijdag 24 juli en 14 augustus, van ca. 17 uur tot middernacht. Je eet ter plekke aan lange tafels met uitzicht op het water. Perfect voor een zomeravond met kinderen.",
+   "km": 19.4,
+   "min": 23
+  },
+  {
+   "n": "Fête de la Myrtille",
+   "plaats": "Beaumont-du-Lac",
+   "info": "Bosbessenfeest · juli",
+   "lat": 45.78569,
+   "lng": 1.88316,
+   "score": "–",
+   "w": 7,
+   "desc": "Jaarlijks bosbessenfeest bij Nergout aan het meer van Vassivière, in 2026 op zondag 19 juli (8.30–19 uur). Zo'n 40 kramen met bosbessen, kaas en streekproducten, plus rommelmarkt, boerenlunch, muziek en ritjes met paard en wagen langs het meer. Gratis toegang; probeer de clafoutis aux myrtilles.",
+   "km": 19.1,
+   "min": 23
+  },
+  {
+   "n": "Fête de la Saint-Amour (vuurwerk Vassivière)",
+   "plaats": "Peyrat-le-Château",
+   "info": "Feest · begin augustus",
+   "lat": 45.80622,
+   "lng": 1.84479,
+   "score": "–",
+   "w": 8,
+   "desc": "Zomerfeest aan het meer van Vassivière met 's avonds rond 22 uur vuurwerk boven het water tegenover het strand van Auphelle, gevolgd door een bal populaire. In 2026 viel het op zondag 9 augustus (18e editie). Neem een kleedje en een trui mee; het vuurwerk gaat alleen door met vergunning.",
+   "km": 20.8,
+   "min": 25
+  },
+  {
+   "n": "Festival Paroles de Conteurs",
+   "plaats": "Beaumont-du-Lac",
+   "info": "Verhalenfestival · eind aug",
+   "lat": 45.80102,
+   "lng": 1.86206,
+   "score": "–",
+   "w": 7,
+   "desc": "Internationaal vertellersfestival op en rond het eiland van Vassivière, al ruim 30 edities; in 2026 van 22 tot 28 augustus. Er zijn voorstellingen in de open lucht, vaak ook voor kinderen. Veel is in het Frans, maar de sfeer op het autovrije eiland maakt het ook zonder perfecte taalkennis de moeite waard.",
+   "km": 19.7,
+   "min": 28
+  },
+  {
+   "n": "Marché de Saint-Léonard-de-Noblat",
+   "plaats": "Saint-Léonard-de-Noblat",
+   "info": "Weekmarkt · zaterdag",
+   "lat": 45.83799,
+   "lng": 1.49048,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.ville-saint-leonard.fr",
+   "desc": "Elke zaterdagochtend (8–12.30 uur) markt in de hal en de straatjes rond de Place de la République. Er zijn groente, bloemen en boerenkaas, en daarnaast kleding en huishoudspullen. Combineer het met een wandeling door het middeleeuwse centrum en een massepain van de bakker.",
+   "km": 25.2,
+   "min": 28
+  },
+  {
+   "n": "Marchés de Producteurs de Pays",
+   "plaats": "Saint-Léonard-de-Noblat",
+   "info": "Avondmarkt · do/za zomer",
+   "lat": 45.83336,
+   "lng": 1.48351,
+   "score": "–",
+   "w": 8,
+   "web": "https://www.ville-saint-leonard.fr",
+   "desc": "Officiële boerenavondmarkt langs de Vienne bij de Pont de Noblat (parcours santé), vanaf 17 uur. In 2026 op za 4 juli (met vuurwerk) en op do 23 juli, 6 en 20 augustus. Je stelt je avondeten samen bij de boeren en eet het met muziek erbij aan picknicktafels op. Neem eigen bestek mee, dat is hier gebruikelijk.",
+   "km": 25.6,
+   "min": 28
+  },
+  {
+   "n": "Les Nocturnes de Saint-Léonard",
+   "plaats": "Saint-Léonard-de-Noblat",
+   "info": "Avondmarkt · di zomer",
+   "lat": 45.83769,
+   "lng": 1.493,
+   "score": "–",
+   "w": 7,
+   "desc": "Avondmarkt met ambachten, kunstnijverheid en lekker eten in het centrum van Saint-Léonard; in 2026 op dinsdag 28 juli en 11 augustus, van 17 tot 22 uur. Fijn om door het verlichte oude stadje te slenteren. Kijk voor de exacte plek even bij het office de tourisme.",
+   "km": 25.3,
+   "min": 28
+  },
+  {
+   "n": "Les Médiévales de Saint-Léonard",
+   "plaats": "Saint-Léonard-de-Noblat",
+   "info": "Middeleeuws feest · aug",
+   "lat": 45.84016,
+   "lng": 1.49114,
+   "score": "–",
+   "w": 9,
+   "web": "https://www.ville-saint-leonard.fr",
+   "desc": "Groot middeleeuws feest in het oude centrum en op de Place de la Libération, altijd in het weekend na 15 augustus (2026: 22–23 augustus, 10–23.30 uur). Je ziet riddergevechten, markt, muziek, vuurspuwers en mensen in kostuum, met meer dan 15.000 bezoekers. Gratis en een topper voor kinderen; parkeer buiten het centrum.",
+   "km": 25.6,
+   "min": 29
+  },
+  {
+   "n": "Marché de Royère-de-Vassivière",
+   "plaats": "Royère-de-Vassivière",
+   "info": "Weekmarkt · dinsdag",
+   "lat": 45.84047,
+   "lng": 1.91093,
+   "score": "–",
+   "w": 5,
+   "desc": "Kleine dorpsmarkt op dinsdagochtend op de Place Pierre Ferrand in Royère, aan de Creuse-kant van het meer van Vassivière. In de zomer zijn er volgens de agenda ook extra producentenmarkten op donderdag. Handig als je toch richting het meer of het eiland gaat.",
+   "km": 28.8,
+   "min": 32
+  },
+  {
+   "n": "Marché de Bourganeuf",
+   "plaats": "Bourganeuf",
+   "info": "Weekmarkt · woensdag",
+   "lat": 45.95392,
+   "lng": 1.75575,
+   "score": "–",
+   "w": 5,
+   "desc": "Weekmarkt op woensdagochtend (vanaf ca. 8.30 uur) in het centrum van Bourganeuf. Er staan lokale producenten en gewone marktkramen. Leuk te combineren met de Tour Zizim en de oude straatjes; het is ongeveer 35 minuten rijden van Junora.",
+   "km": 33.0,
+   "min": 36
+  },
+  {
+   "n": "Marché des Producteurs de Pays de Treignac",
+   "plaats": "Treignac",
+   "info": "Avondmarkt · vr juli–aug",
+   "lat": 45.53616,
+   "lng": 1.79354,
+   "score": "–",
+   "w": 7,
+   "desc": "Feestelijke boerenavondmarkt op vrijdag in juli en augustus vanaf 17 uur, op de Place de la République bij de oude markthal van Treignac. Je koopt je eten bij de boeren en eet het aan tafels ter plekke op, er staan ook barbecues. Treignac is een van de mooiste dorpjes aan de Vézère; kom vroeg en loop eerst over de oude brug.",
+   "km": 35.1,
+   "min": 37
+  },
+  {
+   "n": "Festival 1001 Notes",
+   "plaats": "Limoges",
+   "info": "Muziekfestival · juli",
+   "lat": 45.83097,
+   "lng": 1.27109,
+   "score": "–",
+   "w": 6,
+   "web": "https://festival1001notes.com",
+   "desc": "Groot zomerfestival in Limoges met klassiek, jazz, pop en wereldmuziek. In 2026 was het van 15 tot 19 juli, vooral in de Patinoire Olympique, met namen als Natalie Dessay en Thibault Cauvin. Kaartjes kosten ca. €15–68 en zijn online of bij het office de tourisme van Limoges te koop.",
+   "km": 41.1,
+   "min": 45
+  },
+  {
+   "n": "Les Halles centrales de Limoges",
+   "plaats": "Limoges",
+   "info": "Markthal · di–zo ochtend",
+   "lat": 45.82966,
+   "lng": 1.25689,
+   "score": "–",
+   "w": 7,
+   "web": "https://www.destination-limoges.com/en/la-destination/incontournables/les-halles-centrales/",
+   "desc": "Overdekte markthal van ijzer en glas op de Place de la Motte, met een fries van Limoges-porselein. Hij is open van dinsdag tot zondag in de ochtend (maandag dicht), en op de pleinen eromheen is van dinsdag tot zaterdag (7–13 uur) een buitenmarkt. Hier eet je goed Limousin-rundvlees of een hapje aan de bar bij de slagers; combineer het met een dagje Limoges.",
+   "km": 40.5,
+   "min": 47
+  },
+  {
+   "n": "Marché des Producteurs de Pays de Meymac",
+   "plaats": "Meymac",
+   "info": "Avondmarkt · wo zomer",
+   "lat": 45.53565,
+   "lng": 2.14741,
+   "score": "–",
+   "w": 6,
+   "desc": "Boerenavondmarkt op woensdag in de zomer (in 2026 van 5 tot 26 augustus) bij de kerk en de oude houten markthal van Meymac. Je eet ter plekke wat je koopt, vaak met muziek. Meymac is een sfeervol stadje aan de rand van de Millevaches; ongeveer een uur rijden.",
+   "km": 52.5,
+   "min": 52
+  },
+  {
+   "n": "Marché d'Uzerche",
+   "plaats": "Uzerche",
+   "info": "Weekmarkt · zaterdag",
+   "lat": 45.42412,
+   "lng": 1.56349,
+   "score": "–",
+   "w": 5,
+   "desc": "Zaterdagochtendmarkt in Uzerche, 'de parel van de Limousin' met zijn torentjes boven de Vézère. In juli en augustus is er ook een boerenavondmarkt op vrijdag vanaf 17.30 uur bij de Place de la Papeterie. Ruim een uur rijden; het mooiste is het om de markt te combineren met een wandeling door het oude stadje.",
+   "km": 53.4,
+   "min": 52
+  },
+  {
+   "n": "Marché de Felletin",
+   "plaats": "Felletin",
+   "info": "Weekmarkt · vrijdag",
+   "lat": 45.88455,
+   "lng": 2.17391,
+   "score": "–",
+   "w": 5,
+   "desc": "Weekmarkt op vrijdagochtend (ca. 8–13 uur) in het centrum van Felletin, het wandtapijtstadje naast Aubusson. Het is een echte dorpsmarkt met boeren uit de Creuse. Combineer het met de tapijtateliers of met de markt van Aubusson op zaterdag.",
+   "km": 53.0,
+   "min": 56
+  },
+  {
+   "n": "Journée Antiquités-Brocante de Felletin",
+   "plaats": "Felletin",
+   "info": "Brocante · eind aug",
+   "lat": 45.88537,
+   "lng": 2.17094,
+   "score": "–",
+   "w": 6,
+   "desc": "Jaarlijkse grote antiek- en brocantedag in de open lucht, rond de Place Monthioux; in 2026 de 29e editie op zondag 23 augustus vanaf 7 uur (2027: 22 augustus). Je vindt er veel oude Franse meubels, linnen en curiosa. Ga vroeg; het is ongeveer een uur rijden.",
+   "km": 53.2,
+   "min": 56
+  },
+  {
+   "n": "Marché d'Aubusson",
+   "plaats": "Aubusson",
+   "info": "Weekmarkt · zaterdag",
+   "lat": 45.95487,
+   "lng": 2.16696,
+   "score": "–",
+   "w": 6,
+   "desc": "Zaterdagochtendmarkt (ca. 8–13 uur) op de Place Maurice Dayras in Aubusson, de hoofdstad van het wandtapijt. Er staan veel producenten uit de Creuse. Daarna kun je naar de Cité internationale de la tapisserie, dat ook voor kinderen leuk is.",
+   "km": 58.0,
+   "min": 59
+  }
+ ],
+ "strand": [
+  {
+   "n": "Piscine d'été d'Eymoutiers",
+   "plaats": "Eymoutiers",
+   "info": "Openluchtzwembad",
+   "lat": 45.74213,
+   "lng": 1.73644,
+   "score": "–",
+   "w": 7,
+   "desc": "Verwarmd openluchtbad op 5 minuten van Junora, met een 25-meterbad, een instructiebad, een peuterbad en een speelbad met glijbaan. Open van begin juli tot eind augustus; toegang vanaf ongeveer €3. Begeleiders zonder zwemkleding mogen gratis op het terras.",
+   "km": 4.3,
+   "min": 7
+  },
+  {
+   "n": "Plan d'eau de Châteauneuf-la-Forêt",
+   "plaats": "Châteauneuf-la-Forêt",
+   "info": "Meerstrand · bewaakt",
+   "lat": 45.71544,
+   "lng": 1.60025,
+   "score": "–",
+   "w": 6,
+   "desc": "Meer van 12 ha met een bewaakt zwemstrand, speeltuin, waterspelen, tafeltennis, volleybal, picknickplek en een restaurant. Op ongeveer 15 minuten van Junora en daardoor handig voor een middagje zwemmen. Toezichttijden staan niet online, dus bel even met het gemeentehuis.",
+   "km": 11.1,
+   "min": 14
+  },
+  {
+   "n": "Plage de l'étang de Peyrat-le-Château",
+   "plaats": "Peyrat-le-Château",
+   "info": "Vijverstrand · bewaakt",
+   "lat": 45.81593,
+   "lng": 1.7748,
+   "score": "–",
+   "w": 6,
+   "desc": "Strandje aan de gemeentelijke vijver aan de rand van Peyrat, op 10 minuten van Junora. Er is een speeltuin, een multisportveld, picknickplek en verhuur van waterfietsen. In juli–augustus bewaakt; klein en rustig, fijn voor jonge kinderen.",
+   "km": 14.9,
+   "min": 19
+  },
+  {
+   "n": "Plage de Pierrefitte (Lac de Vassivière)",
+   "plaats": "Beaumont-du-Lac",
+   "info": "Meerstrand · bewaakt",
+   "lat": 45.78724,
+   "lng": 1.86151,
+   "score": "–",
+   "w": 7,
+   "desc": "Het rustigste van de bewaakte stranden van Vassivière, met een snackbar, grasvelden en schaduwplekken. Ideaal als je de drukte van Auphelle wilt vermijden. Bewaakt in juli–augustus van 13.30 tot 19.00 uur.",
+   "km": 17.9,
+   "min": 22
+  },
+  {
+   "n": "Plage du Martineix (La Maulde)",
+   "plaats": "Saint-Julien-le-Petit",
+   "info": "Rivierstrand · bewaakt",
+   "lat": 45.81267,
+   "lng": 1.69266,
+   "score": "–",
+   "w": 6,
+   "desc": "Officiële zwemplek aan het stuwmeer van de Maulde bij de dam van Martineix, op een kwartier van Junora. Er zijn douches, toiletten, drinkwater en een EHBO-post, met toezicht in juli–augustus (check ter plaatse). De waterkwaliteit was de afgelopen jaren meestal goed, maar soms matig: let op de borden.",
+   "km": 16.4,
+   "min": 22
+  },
+  {
+   "n": "Plage de Nergout (Lac de Vassivière)",
+   "plaats": "Beaumont-du-Lac",
+   "info": "Meerstrand · bewaakt",
+   "lat": 45.78989,
+   "lng": 1.88275,
+   "score": "–",
+   "w": 7,
+   "desc": "Strand aan de zuidoever met een pizzeria vlakbij en visroutes voor gezinnen. Zand en gras, schaduw, douches, toiletten en een EHBO-post. Bewaakt in juli–augustus van 13.30 tot 19.00 uur; honden niet toegestaan.",
+   "km": 19.4,
+   "min": 23
+  },
+  {
+   "n": "Lac de Sainte-Hélène",
+   "plaats": "Bujaleuf",
+   "info": "Meerstrand · bewaakt",
+   "lat": 45.80358,
+   "lng": 1.62857,
+   "score": "–",
+   "w": 7,
+   "desc": "Meer van 70 ha met schaduwrijk strand, speeltuinen, een tokkelbaan, kajak, waterski, wakeboard en zeilen. Bewaakt van 1 juli tot 31 augustus van 13.30 tot 19.00 uur, behalve op woensdag. Let op: in augustus 2025 gold even een zwemverbod door blauwalg, dus check de borden.",
+   "km": 21.8,
+   "min": 24
+  },
+  {
+   "n": "Plage de Vauveix (Lac de Vassivière)",
+   "plaats": "Royère-de-Vassivière",
+   "info": "Meerstrand · bewaakt",
+   "lat": 45.79025,
+   "lng": 1.89716,
+   "score": "–",
+   "w": 8,
+   "desc": "Strand bij de recreatiebasis van Vauveix, met een opblaasbaar waterspeelpark, verhuur van kano's, kajaks en waterfietsen, een zeilschool, minigolf en snackbar. Zand, gras, schaduw, douches en toiletten. Bewaakt in juli–augustus, 13.30–19.00 uur.",
+   "km": 21.0,
+   "min": 25
+  },
+  {
+   "n": "Lac de Sussac (plage des Saules)",
+   "plaats": "Sussac",
+   "info": "Meerstrand · bewaakt",
+   "lat": 45.65163,
+   "lng": 1.67925,
+   "score": "–",
+   "w": 6,
+   "desc": "Rustig meer met waterfietsen, speeltoestellen, minigolf, jeu de boules, volleybal en een chalet met snackbar. Volgens Visit Limousin is er toezicht van half juli tot ongeveer 20 augustus, van 14.00 tot 19.30 uur, behalve op maandag; andere bronnen noemen het onbewaakt, dus check ter plaatse. Ongeveer 20 minuten van Junora.",
+   "km": 16.7,
+   "min": 25
+  },
+  {
+   "n": "Plage d'Auphelle (Lac de Vassivière)",
+   "plaats": "Peyrat-le-Château",
+   "info": "Meerstrand · bewaakt",
+   "lat": 45.80365,
+   "lng": 1.84463,
+   "score": "–",
+   "w": 9,
+   "web": "https://www.lelacdevassiviere.com",
+   "desc": "Het grote familiestrand van Vassivière: zand, gras en schaduwplekken, houten speeltoestellen, basketbal, strandrestaurant en verhuur van waterfietsen, kano's, sups, bootjes en mountainbikes. In juli–augustus dagelijks bewaakt van 13.30 tot 19.00 uur, gratis. Ongeveer 25 minuten van Junora; hier vertrekt ook de boot naar het eiland.",
+   "km": 21.1,
+   "min": 26
+  },
+  {
+   "n": "Plage de Broussas (Lac de Vassivière)",
+   "plaats": "Royère-de-Vassivière",
+   "info": "Meerstrand · bewaakt",
+   "lat": 45.79458,
+   "lng": 1.90124,
+   "score": "–",
+   "w": 7,
+   "desc": "Rustiger strand aan de oostkant van het meer, met houten speeltoestellen, een multisportveld, kano- en supverhuur en een guinguette-snackbar. Er is een amfibische rolstoel (Tiralo). Bewaakt in juli–augustus van 13.30 tot 19.00 uur; ook schaduw en picknicktafels.",
+   "km": 23.8,
+   "min": 28
+  },
+  {
+   "n": "Lac de Viam",
+   "plaats": "Viam",
+   "info": "Meerstrand · bewaakt",
+   "lat": 45.60512,
+   "lng": 1.88389,
+   "score": "–",
+   "w": 7,
+   "desc": "Stuwmeer van 189 ha op het Plateau de Millevaches, met een strand bij de camping van Puy de Veix. In juli–augustus bewaakt van 10.00 tot 12.00 en van 14.00 tot 19.00 uur; de waterkwaliteit is goed. Ongeveer 40 minuten van Junora, mooi en vaak rustig.",
+   "km": 26.2,
+   "min": 30
+  },
+  {
+   "n": "Lac des Bariousses",
+   "plaats": "Treignac",
+   "info": "Meerstrand · bewaakt",
+   "lat": 45.55953,
+   "lng": 1.81469,
+   "score": "–",
+   "w": 8,
+   "desc": "Een van de mooiste zwemplekken van de Corrèze: schaduwrijk strand met Pavillon Bleu, speeltoestellen, volleybal, jeu de boules, supverhuur en een waterskizone. Van 1 juli tot 31 augustus bewaakt van 11.00 tot 12.00 en van 14.00 tot 19.00 uur, gratis toegang. Ongeveer 45 minuten rijden, te combineren met het stadje Treignac.",
+   "km": 31.1,
+   "min": 32
+  },
+  {
+   "n": "L'Aquapolis",
+   "plaats": "Limoges",
+   "info": "Zwemparadijs",
+   "lat": 45.85756,
+   "lng": 1.28468,
+   "score": "–",
+   "w": 6,
+   "web": "https://www.laquapolis.fr",
+   "desc": "Groot overdekt waterpark van Limoges Métropole met olympisch bad, speelbad, glijbanen en wellness met sauna en hammam. Ideaal voor een regendag; ongeveer 50 minuten rijden. Sinds 2025 is er een nieuwe beheerder, dus check actuele tijden en prijzen op de site.",
+   "km": 43.5,
+   "min": 47
+  },
+  {
+   "n": "Lac de Séchemailles",
+   "plaats": "Meymac",
+   "info": "Meerstrand · bewaakt",
+   "lat": 45.52347,
+   "lng": 2.12498,
+   "score": "–",
+   "w": 7,
+   "desc": "Meer van 40 ha met Pavillon Bleu en een strand dat in juli–augustus 's middags bewaakt wordt. Er zijn speeltoestellen voor kinderen en een watersportbasis met verhuur van kano's, waterfietsen, sups en mountainbikes. Ongeveer 1 uur rijden, bij Meymac.",
+   "km": 54.6,
+   "min": 54
+  },
+  {
+   "n": "Lac de Saint-Pardoux – plage de Santrop",
+   "plaats": "Razès",
+   "info": "Meerstrand · bewaakt",
+   "lat": 46.03024,
+   "lng": 1.29598,
+   "score": "–",
+   "w": 8,
+   "web": "https://www.lacsaintpardoux.com",
+   "desc": "Het grootste strand van het 330 ha grote Lac de Saint-Pardoux, het populairste zwemmeer bij Limoges. In juli–augustus bewaakt, met speeltoestellen, picknicktafels, douches en een kiosk met ijs en drankjes. In de buurt zitten een buitenzwembad met waterspeelpark (alleen juli–augustus) en een klimbos. Ongeveer 1 uur rijden.",
+   "km": 67.9,
+   "min": 66
+  },
+  {
+   "n": "Lac de Saint-Pardoux – plage de Chabannes",
+   "plaats": "Compreignac",
+   "info": "Meerstrand · bewaakt",
+   "lat": 46.02681,
+   "lng": 1.29029,
+   "score": "–",
+   "w": 7,
+   "web": "https://www.lacsaintpardoux.com",
+   "desc": "Strand bij de watersportbasis van Chabannes, waar je kano's, kajaks, catamarans, (e-)mountainbikes en tout-terrain-steps huurt. In juli–augustus bewaakt, met speeltoestellen, douches en een kiosk. Goed te combineren met een steptocht rond het meer.",
+   "km": 65.3,
+   "min": 68
+  },
+  {
+   "n": "Base de loisirs de Courtille",
+   "plaats": "Guéret",
+   "info": "Meerstrand · bewaakt",
+   "lat": 46.16599,
+   "lng": 1.85414,
+   "score": "–",
+   "w": 6,
+   "desc": "Recreatievijver aan de rand van Guéret met zwemstrand, zeilen, waterfietsen, kano, picknickplekken en speeltoestellen. Na het leeglaten tegen blauwalg in 2025 is het zwemmen met toezicht in de zomer van 2026 weer open; in juli–augustus zijn er dagelijks activiteiten (dagbandje €5). Ongeveer 1 uur rijden.",
+   "km": 66.3,
+   "min": 68
+  },
+  {
+   "n": "Lac de Saint-Pardoux – plage de Fréaudour",
+   "plaats": "Saint-Pardoux-le-Lac",
+   "info": "Meerstrand · bewaakt",
+   "lat": 46.04881,
+   "lng": 1.27651,
+   "score": "–",
+   "w": 7,
+   "web": "https://www.lacsaintpardoux.com",
+   "desc": "Strand aan de noordkant van het meer met een waterskilift voor wakeboard en waterski. In juli–augustus bewaakt, met speeltoestellen, douches, picknicktafels en een kiosk. Leuk voor tieners die wakeboarden willen proberen.",
+   "km": 72.0,
+   "min": 71
+  },
+  {
+   "n": "Lac du Causse Corrézien",
+   "plaats": "Lissac-sur-Couze",
+   "info": "Meerstrand · bewaakt",
+   "lat": 45.10012,
+   "lng": 1.4563,
+   "score": "–",
+   "w": 7,
+   "desc": "Groot meer van ongeveer 80 ha bij Brive, met stranden, speeltoestellen, waterski en een wandel- en fietsrondje van 7 km. In juli–augustus dagelijks bewaakt, volgens de meeste bronnen van 11.00 tot 19.00 uur. Ongeveer 1,5 uur rijden; combineer het met Brive of Collonges-la-Rouge.",
+   "km": 96.8,
+   "min": 80
+  },
+  {
+   "n": "Lac de Saint-Mathieu",
+   "plaats": "Saint-Mathieu",
+   "info": "Meerstrand · bewaakt",
+   "lat": 45.71373,
+   "lng": 0.78778,
+   "score": "–",
+   "w": 6,
+   "desc": "Meer in het PNR Périgord-Limousin met een bewaakt strand: dinsdag t/m vrijdag 13.30–19.00 uur, in het weekend van 12.45 tot 19.15 uur. Er zijn speeltuinen, minigolf, waterfietsen, kano's, sups en restaurants aan het water. Ongeveer 1 uur 15 rijden, westelijk van Limoges.",
+   "km": 91.4,
+   "min": 95
+  }
+ ]
+};
+
+    const OSRM_TXT = "Rijafstanden en -tijden zijn indicatief (OSRM, zonder actueel verkeer) en gerekend vanaf de camping (Bussy-Varache, Eymoutiers).";
+    const WEGING_TXT = "De paarse <b>weging</b> (1–10, sorteerbaar) is onze aanrader-inschatting: hoe bijzonder en de rit waard, vooral voor een gezin op Junora; dichterbij weegt licht mee.";
+
+    // Volgorde = volgorde van de tabbladen
+    const CATS = {
+      todo: {
+        tab: "🗺️ Uitstapjes", label: "🗺️ Uitstapje", mc: "marker-todo", color: "var(--orange)", dark: "var(--orange-dark)",
+        titel: "🗺️ Uitstapjes rond Junora", sub: n => `De ${n} mooiste uitstapjes vanaf Junora · gesorteerd op rijtijd`,
+        revLabel: "Reviews", scoreSuffix: "/5", weging: true,
+        footer: () => `${OSRM_TXT} De ★-beoordeling (van 5) komt van Google Maps / TripAdvisor (leeg waar geen betrouwbare score); de "Reviews"-link opent de plek op Google Maps. ${WEGING_TXT} De Dordogne-toppers zijn echte dagtrips. Check openingstijden en tickets vooraf. Peildatum ${PEILDATUM}.`
+      },
+      musea: {
+        tab: "🏛️ Musea", label: "🏛️ Museum", mc: "marker-musea", color: "var(--purple)", dark: "var(--purple-dark)",
+        titel: "🏛️ Musea rond Junora", sub: n => `${n} musea vanaf Junora · gesorteerd op rijtijd`,
+        revLabel: "Reviews", scoreSuffix: "/5", weging: true,
+        footer: () => `${OSRM_TXT} De ★-beoordeling (van 5) komt van Google Maps / TripAdvisor (leeg waar geen betrouwbare score). ${WEGING_TXT} Veel Franse musea zijn op <b>maandag of dinsdag dicht</b> en hebben in juli–augustus ruimere zomertijden — check de website vooraf. Rijksmusea zijn vaak gratis op de eerste zondag van de maand en voor jongeren onder 26 (EU). Peildatum ${PEILDATUM}.`
+      },
+      actief: {
+        tab: "🥾 Actief", label: "🥾 Actief", mc: "marker-actief", color: "var(--teal)", dark: "var(--teal-dark)",
+        titel: "🥾 Actief & avontuur rond Junora", sub: n => `${n} actieve dingen om te doen vanaf Junora · gesorteerd op rijtijd`,
+        revLabel: "Reviews", scoreSuffix: "", weging: true, hideScore: true,
+        footer: () => `${OSRM_TXT} ${WEGING_TXT} Voor sommige activiteiten (klimmen, via ferrata, wildwater, paragliding) is ervaring, uitrusting of een gids nodig — boek bij een erkende aanbieder en check condities, leeftijdsgrenzen en openingstijden. Terra Aventura-parcours speel je gratis met de app. Peildatum ${PEILDATUM}.`
+      },
+      resto: {
+        tab: "🍴 Restaurants", label: "🍴 Resto", mc: "marker-resto", color: "var(--red)", dark: "var(--red-dark)",
+        titel: "🍴 Restaurants rond Junora", sub: n => `${n} aanbevolen restaurants vanaf Junora · gesorteerd op rijtijd`,
+        revLabel: "Reviews", scoreSuffix: "/5", weging: true,
+        footer: () => `${OSRM_TXT} De ★-beoordeling (van 5) komt van Google Maps / TripAdvisor; de "Reviews"-link opent de plek op Google Maps. ${WEGING_TXT} Reserveren wordt sterk aangeraden (zeker in juli–augustus en bij de Michelin-adressen); <b>check altijd de actuele openingstijden</b> — veel restaurants op het platteland zijn op maandag/dinsdag of 's avonds dicht. Peildatum ${PEILDATUM}.`
+      },
+      wijn: {
+        tab: "🍷 Wijn & streek", label: "🍷 Streek", mc: "marker-wijn", color: "var(--wine)", dark: "var(--wine-dark)",
+        titel: "🍷 Wijn & streekproducten rond Junora", sub: n => `${n} wijnhuizen, brouwerijen & boerderijwinkels vanaf Junora · gesorteerd op rijtijd`,
+        revLabel: "Reviews", scoreSuffix: "", weging: true, hideScore: true,
+        footer: () => `${OSRM_TXT} ${WEGING_TXT} De Limousin is geen groot wijngebied: de wijnhuizen liggen in de zuidelijke Corrèze (Vin paillé, Coteaux de la Vézère). Daarnaast: Limousin-appels (AOP), cider, ambachtelijk bier, kaas, honing, kastanjes en Limousin-rundvlees. Bezoek en proeverij vaak <b>op afspraak</b> of op vaste verkoopdagen. Peildatum ${PEILDATUM}.`
+      },
+      markt: {
+        tab: "🗓️ Markten", label: "🗓️ Markt", mc: "marker-markt", color: "var(--magenta)", dark: "var(--magenta-dark)",
+        titel: "🗓️ Markten & evenementen rond Junora", sub: n => `${n} markten & evenementen vanaf Junora · gesorteerd op rijtijd`,
+        revLabel: "Reviews", scoreSuffix: "", weging: true, hideScore: true,
+        footer: () => `${OSRM_TXT} ${WEGING_TXT} <b>Markt- en festivaldata wisselen</b> — controleer dag en datum vooraf bij het office de tourisme (weekmarkten kunnen verschuiven bij feestdagen zoals 14 juli en 15 augustus). Peildatum ${PEILDATUM}.`
+      },
+      strand: {
+        tab: "🏖️ Stranden", label: "🏖️ Strand", mc: "marker-strand", color: "var(--cyan)", dark: "var(--cyan-dark)",
+        titel: "🏖️ Stranden & zwemplekken rond Junora", sub: n => `${n} stranden & zwemplekken vanaf Junora · gesorteerd op rijtijd`,
+        revLabel: "Reviews", scoreSuffix: "/5", weging: true,
+        footer: () => `${OSRM_TXT} ${WEGING_TXT} Bewaakt zwemmen (baignade surveillée) is er meestal alleen in juli–augustus en op vaste uren; waterkwaliteit wordt 's zomers gecontroleerd en kan een plek tijdelijk sluiten — let op de borden. Peildatum ${PEILDATUM}.`
+      },
+      golf: {
+        tab: "⛳ Golf", label: "⛳ Golf", mc: "marker-golf", color: "var(--green)", dark: "var(--green-dark)",
+        titel: "⛳ Golfbanen rond Junora", sub: n => `De ${n} dichtstbijzijnde golfbanen vanaf Junora · gesorteerd op rijtijd`,
+        revLabel: "Leading Courses", scoreSuffix: "", ytKeyword: "golf",
+        footer: () => `${OSRM_TXT} Scores afkomstig van <a href="https://www.leadingcourses.com" target="_blank" rel="noopener">leadingcourses.com</a> (golfersscore 1–10); "–" waar (nog) geen score is. Greenfee en starttijden vooraf checken; in juli–augustus is reserveren aan te raden. Peildatum ${PEILDATUM}.`
+      }
+    };
+
+    // Alles-tab
+    const allesData = [];
+    Object.keys(CATS).forEach(cat => {
+      const m = CATS[cat];
+      (DATA[cat] || []).forEach(b => allesData.push(Object.assign({}, b, { _cat: cat, _mc: m.mc, _catColor: m.color, _catLabel: m.label })));
+    });
+
+    const MODES = { alles: {
+      tab: "🗺️ Alles", titel: "🗺️ Alles op één kaart", sub: () => "Alle plekken rond Junora bij elkaar · like ♥, vink af ✓ en geef je eigen cijfer ★",
+      color: "var(--slate)", dark: "var(--slate-dark)", mc: "marker-todo", revLabel: "Reviews", scoreSuffix: "",
+      weging: true, hideScore: true, isAlles: true, data: allesData,
+      footer: () => `<b>Alles op één kaart</b> — alle plekken uit de ${Object.keys(CATS).length} categorieën samen, met een gekleurde stip per soort. ` +
+        `Tik bij een plek op <b>♥</b> om te liken, op <b>✓ gedaan</b> om af te vinken en op de <b>sterren</b> voor je eigen cijfer; met de knoppen <i>Toon</i> filter je op likes, nog-te-doen of gedaan. Je keuzes worden in je browser bewaard (en blijven per persoon/apparaat). ` +
+        `Rijafstanden zijn indicatief (OSRM). Peildatum ${PEILDATUM}.`
+    } };
+    Object.keys(CATS).forEach(cat => {
+      MODES[cat] = Object.assign({ data: DATA[cat] || [] }, CATS[cat]);
+      // Geen enkele review-score in dit tabblad? Dan geen grijze "geen score"-labels tonen.
+      if (!MODES[cat].data.some(b => b.score && b.score !== "–")) MODES[cat].hideScore = true;
+    });
+
+    // Tabbladen
+    const tabsEl = document.getElementById("tabs");
+    Object.keys(MODES).forEach(mode => {
+      const btn = document.createElement("button");
+      btn.className = "tab"; btn.id = "tab-" + mode;
+      btn.innerHTML = `${MODES[mode].tab} <span class="count">${MODES[mode].data.length}</span>`;
+      btn.onclick = () => switchMode(mode);
+      tabsEl.appendChild(btn);
+    });
+
+    let todoSort = "min"; // "min" = rijtijd, "weging" = onze aanrader-weging
+
+    function wegingBadge(b) {
+      if (b.w == null) return "";
+      const t = b.w >= 8 ? "hi" : (b.w >= 6 ? "mid" : "lo");
+      return `<span class="weging ${t}" title="Onze weging 1–10: hoe bijzonder / de rit waard">weging ${b.w}/10</span>`;
+    }
+
+    let currentMode = null;
+
+    function gmapsLink(b) {
+      return `https://www.google.com/maps/dir/?api=1&origin=${START.lat},${START.lng}&destination=${b.lat},${b.lng}&travelmode=driving`;
+    }
+    function appleLink(b) {
+      return `https://maps.apple.com/?saddr=${START.lat},${START.lng}&daddr=${b.lat},${b.lng}&dirflg=d`;
+    }
+    function drive(b) { return `${b.km.toLocaleString("nl-NL")} km · ${b.min} min`; }
+    function reviewsUrl(b) {
+      return b.rev || ("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(b.n + " " + b.plaats));
+    }
+    function ytUrl(b, keyword) {
+      // Haakjes weg, en-dashes → spatie, spaties normaliseren (behoudt kernwoorden aan beide kanten).
+      const clean = s => s.replace(/\s*\([^)]*\)/g, "").replace(/[–·]/g, " ").replace(/\s+/g, " ").trim();
+      const naam = clean(b.n), pl = clean(b.plaats);
+      let q = naam.toLowerCase().includes(pl.toLowerCase()) ? naam : (naam + " " + pl);
+      if (keyword) q += " " + keyword;
+      return "https://www.youtube.com/results?search_query=" + encodeURIComponent(q);
+    }
+    function linksInner(b, cfg) {
+      const c = b._cat ? CATS[b._cat] : cfg;
+      return (b.web ? `<a href="${b.web}" target="_blank" rel="noopener">Website</a>` : "") +
+        `<a href="${reviewsUrl(b)}" target="_blank" rel="noopener">${c.revLabel}</a>` +
+        `<a class="yt" href="${ytUrl(b, c.ytKeyword)}" target="_blank" rel="noopener">▶ Video's</a>` +
+        `<a href="${gmapsLink(b)}" target="_blank" rel="noopener">Google Maps</a>` +
+        `<a href="${appleLink(b)}" target="_blank" rel="noopener">Apple Kaarten</a>`;
+    }
+    function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+    // Kaart
+    const map = L.map("map", { scrollWheelZoom: true });
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers'
+    }).addTo(map);
+
+    const TENT_SVG = '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3z" fill="#fff"/><path d="M12 9.5 8.2 20h7.6L12 9.5z" fill="#14532d"/><path d="M1.5 20.6h21" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M12 3 10.6.9M12 3l1.4-2.1" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>';
+    const startIcon = L.divIcon({ className: "", html: '<div class="marker-start">' + TENT_SVG + '<span>Junora</span></div>', iconSize: [48,48], iconAnchor: [24,24], popupAnchor: [0,-22] });
+    L.marker([START.lat, START.lng], { icon: startIcon, zIndexOffset: 1000 }).addTo(map)
+      .bindPopup('<div class="popup-name">Camping & Glamping Junora</div><div class="popup-meta">Bussy-Varache, Eymoutiers · startpunt</div>' +
+        '<div class="popup-links"><a href="https://junora.fr" target="_blank" rel="noopener">Website</a></div>');
+
+    const layer = L.layerGroup().addTo(map);
+    const sidebar = document.getElementById("sidebar");
+
+    // ---- Gebruikersstatus (like ♥ / gedaan ✓ / eigen cijfer ★) in localStorage ----
+    const USER = (() => { try { return JSON.parse(localStorage.getItem("rondjunora_user") || "{}"); } catch (e) { return {}; } })();
+    function saveUser() { try { localStorage.setItem("rondjunora_user", JSON.stringify(USER)); } catch (e) {} }
+    function ukey(b, mode) { return (b._cat || mode) + "|" + b.n; }
+    function ustate(k) { return USER[k] || { like: false, done: false, rating: 0 }; }
+    let userFilter = "alle"; // alle | like | todo | done
+    function setFilter(f) { if (f !== userFilter) { userFilter = f; render(currentMode); } }
+
+    function uactsHtml(k) {
+      const s = ustate(k);
+      let stars = "";
+      for (let i = 1; i <= 5; i++) stars += `<span class="ustar${i <= s.rating ? " on" : ""}" data-r="${i}">★</span>`;
+      return `<div class="uacts" data-key="${k.replace(/"/g, "&quot;")}">` +
+        `<button class="uact like${s.like ? " on" : ""}" title="Vind ik leuk">${s.like ? "♥" : "♡"}</button>` +
+        `<button class="uact done${s.done ? " on" : ""}" title="Gedaan / afvinken">✓ gedaan</button>` +
+        `<span class="ustars" title="Mijn cijfer">${stars}</span>` +
+      `</div>`;
+    }
+
+    // Klik op like/gedaan/ster (gedelegeerd, één keer ingesteld)
+    sidebar.addEventListener("click", (e) => {
+      const like = e.target.closest(".uact.like");
+      const done = e.target.closest(".uact.done");
+      const star = e.target.closest(".ustar");
+      if (!like && !done && !star) return;
+      e.stopPropagation();
+      const uacts = e.target.closest(".uacts");
+      const k = uacts.dataset.key;
+      const s = ustate(k);
+      if (like) s.like = !s.like;
+      else if (done) s.done = !s.done;
+      else if (star) { const r = +star.dataset.r; s.rating = (s.rating === r ? 0 : r); }
+      USER[k] = s; saveUser();
+      const l = uacts.querySelector(".like"); l.classList.toggle("on", s.like); l.textContent = s.like ? "♥" : "♡";
+      uacts.querySelector(".done").classList.toggle("on", s.done);
+      uacts.querySelectorAll(".ustar").forEach(st => st.classList.toggle("on", (+st.dataset.r) <= s.rating));
+      uacts.closest(".item").classList.toggle("done", s.done);
+      if (userFilter !== "alle") render(currentMode); // item kan uit de filter vallen
+    });
+
+    function render(mode) {
+      const cfg = MODES[mode];
+      currentMode = mode;
+
+      // Header + accentkleur
+      document.documentElement.style.setProperty("--accent", cfg.color);
+      document.documentElement.style.setProperty("--accent-dark", cfg.dark);
+      document.getElementById("titel").textContent = cfg.titel;
+      const sortByWeging = cfg.weging && todoSort === "weging";
+      const sub = cfg.sub(cfg.data.length);
+      document.getElementById("subtitel").textContent =
+        sortByWeging ? sub.replace("gesorteerd op rijtijd", "gesorteerd op onze weging (aanrader)") : sub;
+      Object.keys(MODES).forEach(m => document.getElementById("tab-" + m).classList.toggle("active", mode === m));
+
+      layer.clearLayers();
+      sidebar.innerHTML = "";
+      sidebar.scrollTop = 0;
+      const bounds = L.latLngBounds([[START.lat, START.lng]]);
+
+      const tb = document.createElement("div");
+      tb.className = "sortbar";
+      tb.innerHTML =
+        `<span class="tbgroup">Toon: ` +
+          `<button class="${userFilter==='alle'?'on':''}" onclick="setFilter('alle')">alle</button>` +
+          `<button class="${userFilter==='like'?'on':''}" onclick="setFilter('like')">♥ likes</button>` +
+          `<button class="${userFilter==='todo'?'on':''}" onclick="setFilter('todo')">te doen</button>` +
+          `<button class="${userFilter==='done'?'on':''}" onclick="setFilter('done')">✓ gedaan</button>` +
+        `</span>` +
+        (cfg.weging ? `<span class="tbgroup">Sorteer: ` +
+          `<button class="${todoSort==='min'?'on':''}" onclick="setSort('min')">rijtijd</button>` +
+          `<button class="${todoSort==='weging'?'on':''}" onclick="setSort('weging')">weging</button>` +
+        `</span>` : "");
+      sidebar.appendChild(tb);
+
+      let base = cfg.data;
+      if (userFilter === "like") base = base.filter(b => ustate(ukey(b, mode)).like);
+      else if (userFilter === "done") base = base.filter(b => ustate(ukey(b, mode)).done);
+      else if (userFilter === "todo") base = base.filter(b => !ustate(ukey(b, mode)).done);
+      const data = base.slice().sort(sortByWeging ? (a, b) => (b.w || 0) - (a.w || 0) || a.min - b.min : (a, b) => a.min - b.min);
+
+      if (!data.length) {
+        const empty = document.createElement("div");
+        empty.className = "meta"; empty.style.margin = "16px 14px";
+        empty.textContent = userFilter === "like" ? "Nog geen likes — tik op ♥ bij een plek." : userFilter === "done" ? "Nog niets afgevinkt — tik op ✓ gedaan bij een plek." : "Geen resultaten.";
+        sidebar.appendChild(empty);
+        map.setView([START.lat, START.lng], 9);
+        setFooter(mode);
+        return;
+      }
+
+      // Pins die exact dezelfde plek delen in een waaier spreiden, zodat ze allemaal zichtbaar en aanklikbaar zijn.
+      const groups = {};
+      data.forEach(b => { const k = b.lat.toFixed(4) + "," + b.lng.toFixed(4); (groups[k] = groups[k] || []).push(b); });
+      const disp = new Map();
+      Object.values(groups).forEach(arr => {
+        if (arr.length === 1) { disp.set(arr[0], [arr[0].lat, arr[0].lng]); return; }
+        const R = 0.0009 + arr.length * 0.00013;
+        const lngK = 1 / Math.cos(arr[0].lat * Math.PI / 180);
+        arr.forEach((b, i) => {
+          const ang = (i / arr.length) * 2 * Math.PI - Math.PI / 2;
+          disp.set(b, [b.lat + R * Math.sin(ang), b.lng + R * Math.cos(ang) * lngK]);
+        });
+      });
+
+      data.forEach((b, i) => {
+        const num = i + 1;
+        const dpos = disp.get(b);
+        const c = b._cat ? CATS[b._cat] : cfg;
+        const scoreTxt = b.score === "–" ? "" : "★ " + b.score + c.scoreSuffix;
+        const descText = b.desc || "";
+        const catChip = b._catLabel ? `<span class="catchip" style="background:${b._catColor}">${b._catLabel}</span>` : "";
+        const key = ukey(b, mode);
+        const s = ustate(key);
+
+        const icon = L.divIcon({ className: "", html: `<div class="marker-num ${b._mc || cfg.mc}">${num}</div>`, iconSize: [28,28], iconAnchor: [14,14] });
+        const marker = L.marker(dpos, { icon }).addTo(layer);
+        marker.bindPopup(
+          `<div class="popup-name">${num}. ${esc(b.n)}</div>` +
+          `<div class="popup-meta">${esc(b.plaats)} · ${esc(b.info)}${b.score !== "–" ? " · " + scoreTxt : ""}${b.w != null ? " · weging " + b.w + "/10" : ""}</div>` +
+          (descText ? `<div class="popup-desc">${esc(descText)}</div>` : "") +
+          `<div class="popup-drive">${drive(b)}</div>` +
+          `<div class="popup-links">` + linksInner(b, cfg) + `</div>`,
+          { maxWidth: 330, minWidth: 250 }
+        );
+        bounds.extend(dpos);
+
+        const item = document.createElement("div");
+        item.className = "item" + (s.done ? " done" : "");
+        const scoreHtml = cfg.hideScore
+          ? ""
+          : (b.score === "–"
+            ? `<span class="score none">geen score</span>`
+            : `<span class="score">${scoreTxt}</span>`);
+        item.innerHTML =
+          `<div class="item-head">` +
+            `<div class="badge">${num}</div>` +
+            `<div class="item-title"><div class="item-name">${esc(b.n)}</div>${scoreHtml}${wegingBadge(b)}${catChip}</div>` +
+          `</div>` +
+          `<div class="meta">${esc(b.plaats)} · ${esc(b.info)}</div>` +
+          `<div class="drive">${drive(b)}</div>` +
+          `<div class="links">` + linksInner(b, cfg) + `</div>` +
+          uactsHtml(key);
+        item.addEventListener("click", (e) => {
+          if (e.target.closest("a, .uacts")) return;
+          document.querySelectorAll(".item.active").forEach(el => el.classList.remove("active"));
+          item.classList.add("active");
+          map.setView(dpos, 15, { animate: true });
+          marker.openPopup();
+        });
+        marker.on("popupopen", () => {
+          document.querySelectorAll(".item.active").forEach(el => el.classList.remove("active"));
+          item.classList.add("active");
+        });
+        sidebar.appendChild(item);
+      });
+
+      map.invalidateSize();
+      map.fitBounds(bounds, { padding: [40, 40] });
+      setFooter(mode);
+    }
+
+    function setFooter(mode) { document.getElementById("footer").innerHTML = MODES[mode].footer(); }
+    function switchMode(mode) { if (mode !== currentMode) render(mode); }
+    function setSort(s) { if (s !== todoSort) { todoSort = s; render(currentMode); } }
+
+    render("todo");
+
+    // Kaartgrootte opnieuw meten na laden en bij draaien/resizen (iPhone/adresbalk).
+    setTimeout(() => map.invalidateSize(), 250);
+    window.addEventListener("load", () => setTimeout(() => map.invalidateSize(), 200));
+    window.addEventListener("resize", () => map.invalidateSize());
+    window.addEventListener("orientationchange", () => setTimeout(() => map.invalidateSize(), 300));
+  </script>
+</body>
+</html>
